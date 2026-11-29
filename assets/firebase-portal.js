@@ -19,6 +19,7 @@ let adminRosterScores = new Map();
 let adminRosterScoreLoad = 0;
 let adminFeedback = [];
 let adminAttendance = [];
+let adminExerciseSubmissions = [];
 let adminAllDayRecords = [];
 let adminAnalyticsDay = "all";
 let adminAnalyticsRange = "30";
@@ -44,6 +45,8 @@ const syncedDayFingerprints = new Map();
 let myFeedback = {};
 let myAttendance = {};
 let myNotifications = [];
+let myExerciseSubmissions = [];
+let myExerciseSubmissionsUnsubscribe = null;
 let myFeedbackServerReady = false;
 let myAttendanceServerReady = false;
 let leaderboardEntriesByDay = Array.from({ length: 5 }, () => []);
@@ -1524,11 +1527,26 @@ function startAdminListener() {
     }, onUsersError),
     watchGroup("days", "days", records => { adminAllDayRecords = records; }),
     watchGroup("feedback", "feedback", records => { adminFeedback = records; }),
-    watchGroup("attendance", "attendance", records => { adminAttendance = records; })
+    watchGroup("attendance", "attendance", records => { adminAttendance = records; }),
+    window.firebaseOnSnapshot(window.firebaseCollectionGroup(db, "submissions"), snapshot => {
+      adminExerciseSubmissions = snapshot.docs.map(item => ({ id: item.id, ...item.data(), uid: item.data().uid || item.ref?.parent?.parent?.id || "" }));
+      window.firebaseAdminExerciseSubmissions = adminExerciseSubmissions;
+      window.firebaseAdminExerciseSubmissionError = "";
+      document.dispatchEvent(new CustomEvent("firebase-admin-exercise-submissions"));
+    }, error => {
+      window.firebaseAdminExerciseSubmissionError = readableError(error);
+      document.dispatchEvent(new CustomEvent("firebase-admin-exercise-submissions"));
+    })
   ];
 }
 function setAdminAccess(enabled) {
   window.firebaseIsAdmin = enabled;
+  if (!enabled) {
+    adminExerciseSubmissions = [];
+    window.firebaseAdminExerciseSubmissions = [];
+    window.firebaseAdminExerciseSubmissionError = "";
+    document.dispatchEvent(new CustomEvent("firebase-admin-exercise-submissions"));
+  }
   const nav = document.getElementById("navAdmin");
   if (nav) nav.hidden = !enabled;
   if (!enabled) {
@@ -1667,6 +1685,14 @@ function startLearnerProgressListener(user) {
 }
 
 function startLearnerActivityListeners(user) {
+  myExerciseSubmissionsUnsubscribe?.();
+  myExerciseSubmissions = [];
+  window.firebaseMyExerciseSubmissions = [];
+  myExerciseSubmissionsUnsubscribe = window.firebaseOnSnapshot(window.firebaseCollection(db, "users", user.uid, "submissions"), snapshot => {
+    myExerciseSubmissions = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => (dateValue(b.submittedAt)?.getTime() || 0) - (dateValue(a.submittedAt)?.getTime() || 0));
+    window.firebaseMyExerciseSubmissions = myExerciseSubmissions;
+    document.dispatchEvent(new CustomEvent("firebase-my-exercise-submissions"));
+  }, error => window.firebaseSetCloudStatus(readableError(error), true));
   myFeedbackUnsubscribe?.();
   myAttendanceUnsubscribe?.();
   myNotificationsUnsubscribe?.();
@@ -1707,6 +1733,70 @@ window.firebaseSetCloudStatus = (message, error = false) => {
 };
 window.firebaseQueueProgress = queueProgress;
 window.firebaseSetAdminAccess = setAdminAccess;
+window.firebaseSubmitExerciseSubmission = async submission => {
+  if (!currentUser || !cloudReady) throw new Error("Sign in with Google to send work to the course team.");
+  if (!submission || submission.day !== 3) throw new Error("Choose the Day 3 AI practice exercise.");
+  const now = window.portalIndiaNow?.();
+  if (window.firebaseIsAdmin !== true && (!now || now.minutes < 480 || now.minutes >= 1380)) throw new Error("Submissions are open from 8:00 AM to 11:00 PM IST.");
+  const exerciseType = String(submission.exerciseType || "");
+  if (!["notes", "image", "video", "project", "career-life"].includes(exerciseType)) throw new Error("Choose a valid exercise type.");
+  const exerciseTitle = String(submission.exerciseTitle || "").trim().slice(0, 160);
+  const documentUrl = String(submission.documentUrl || "").trim().slice(0, 1800);
+  const learnerNote = String(submission.learnerNote || "").trim().slice(0, 1200);
+  if (exerciseTitle.length < 3) throw new Error("Add a short title for your work.");
+  if (!/^https:\/\//i.test(documentUrl)) throw new Error("Paste a secure https:// document or Drive link.");
+  const collection = window.firebaseCollection(db, "users", currentUser.uid, "submissions");
+  const ref = window.firebaseDoc(collection);
+  const name = String(currentUser.displayName || currentUser.email || "Learner").slice(0, 120);
+  await window.firebaseSetDoc(ref, {
+    uid: currentUser.uid,
+    learnerName: name,
+    email: String(currentUser.email || "").slice(0, 254),
+    day: 3,
+    exerciseType,
+    exerciseTitle,
+    documentUrl,
+    learnerNote,
+    reviewStatus: "submitted",
+    reviewScore: null,
+    reviewFeedback: "",
+    reviewerUid: "",
+    reviewedAt: null,
+    submittedAt: window.firebaseServerTimestamp(),
+    updatedAt: window.firebaseServerTimestamp()
+  });
+  return { id: ref.id };
+};
+window.firebaseReviewExerciseSubmission = async (uid, submissionId, review) => {
+  if (!currentUser || !cloudReady || window.firebaseIsAdmin !== true) throw new Error("Admin access is required to review learner work.");
+  const status = String(review?.status || "");
+  const feedback = String(review?.feedback || "").trim().slice(0, 2000);
+  const score = review?.score === null || review?.score === "" ? null : Number(review.score);
+  if (!["reviewed", "needs-revision"].includes(status)) throw new Error("Choose Reviewed or Needs revision.");
+  if (feedback.length < 8) throw new Error("Add clear feedback before returning this work.");
+  if (score !== null && (!Number.isInteger(score) || score < 0 || score > 100)) throw new Error("Score must be between 0 and 100.");
+  if (!uid || !submissionId) throw new Error("Submission record is unavailable.");
+  const submissionRef = window.firebaseDoc(db, "users", uid, "submissions", submissionId);
+  const noticeRef = window.firebaseDoc(db, "users", uid, "notifications", "exercise-review-" + submissionId + "-" + Date.now());
+  const batch = window.firebaseWriteBatch(db);
+  batch.set(submissionRef, {
+    reviewStatus: status,
+    reviewScore: score,
+    reviewFeedback: feedback,
+    reviewerUid: currentUser.uid,
+    reviewedAt: window.firebaseServerTimestamp(),
+    updatedAt: window.firebaseServerTimestamp()
+  }, { merge: true });
+  batch.set(noticeRef, {
+    uid,
+    title: status === "reviewed" ? "Day 3 exercise feedback is ready" : "Day 3 exercise needs one revision",
+    message: String(review.exerciseTitle || "Your AI practice submission") + ": " + feedback,
+    kind: "Exercise feedback",
+    senderName: "Mentor Kapil",
+    createdAt: window.firebaseServerTimestamp()
+  });
+  await batch.commit();
+};
 
 try {
   const [{ initializeApp }, authSdk, firestoreSdk] = await Promise.all([
@@ -1801,6 +1891,11 @@ try {
       myFeedbackUnsubscribe?.();
       myAttendanceUnsubscribe?.();
       myNotificationsUnsubscribe?.();
+      myExerciseSubmissionsUnsubscribe?.();
+      myExerciseSubmissionsUnsubscribe = null;
+      myExerciseSubmissions = [];
+      window.firebaseMyExerciseSubmissions = [];
+      document.dispatchEvent(new CustomEvent("firebase-my-exercise-submissions"));
       myProgressUnsubscribe?.();
       myFeedbackUnsubscribe = null;
       myAttendanceUnsubscribe = null;
