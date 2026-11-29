@@ -113,6 +113,9 @@ service cloud.firestore {
     match /{path=**}/attendance/{attendanceId} {
       allow get, list: if isAdmin();
     }
+    match /{path=**}/submissions/{submissionId} {
+      allow get, list: if isAdmin();
+    }
 
     match /users/{userId}/days/{dayId} {
       allow get, list: if isOwner(userId) || isAdmin();
@@ -194,6 +197,57 @@ service cloud.firestore {
         && request.resource.data.punchedInAt is timestamp
         && (request.resource.data.punchedOutAt == null || request.resource.data.punchedOutAt is timestamp)
         && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/submissions/{submissionId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'learnerName', 'email', 'day', 'exerciseType', 'exerciseTitle',
+          'documentUrl', 'learnerNote', 'reviewStatus', 'reviewScore',
+          'reviewFeedback', 'reviewerUid', 'reviewedAt', 'submittedAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'learnerName', 'email', 'day', 'exerciseType', 'exerciseTitle',
+          'documentUrl', 'learnerNote', 'reviewStatus', 'reviewScore',
+          'reviewFeedback', 'reviewerUid', 'reviewedAt', 'submittedAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.learnerName is string && request.resource.data.learnerName.size() >= 2 && request.resource.data.learnerName.size() <= 120
+        && request.resource.data.day == 3
+        && request.resource.data.exerciseType in ['notes', 'image', 'video', 'project', 'career-life']
+        && request.resource.data.exerciseTitle is string && request.resource.data.exerciseTitle.size() >= 3 && request.resource.data.exerciseTitle.size() <= 160
+        && request.resource.data.documentUrl is string && request.resource.data.documentUrl.matches('^https://.+$') && request.resource.data.documentUrl.size() <= 1800
+        && request.resource.data.learnerNote is string && request.resource.data.learnerNote.size() <= 1200
+        && request.resource.data.reviewStatus == 'submitted'
+        && request.resource.data.reviewScore == null
+        && request.resource.data.reviewFeedback == ''
+        && request.resource.data.reviewerUid == ''
+        && request.resource.data.reviewedAt == null
+        && request.resource.data.submittedAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isAdmin()
+        && request.resource.data.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.day == resource.data.day
+        && request.resource.data.exerciseType == resource.data.exerciseType
+        && request.resource.data.exerciseTitle == resource.data.exerciseTitle
+        && request.resource.data.documentUrl == resource.data.documentUrl
+        && request.resource.data.learnerNote == resource.data.learnerNote
+        && request.resource.data.learnerName == resource.data.learnerName
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.submittedAt == resource.data.submittedAt
+        && request.resource.data.reviewStatus in ['reviewed', 'needs-revision']
+        && (request.resource.data.reviewScore == null || (request.resource.data.reviewScore is int && request.resource.data.reviewScore >= 0 && request.resource.data.reviewScore <= 100))
+        && request.resource.data.reviewFeedback is string && request.resource.data.reviewFeedback.size() >= 8 && request.resource.data.reviewFeedback.size() <= 2000
+        && request.resource.data.reviewerUid == request.auth.uid
+        && request.resource.data.reviewedAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'reviewStatus', 'reviewScore', 'reviewFeedback', 'reviewerUid', 'reviewedAt', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 
