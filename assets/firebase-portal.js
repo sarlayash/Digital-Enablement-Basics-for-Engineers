@@ -12,6 +12,7 @@ const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
 let auth;
 let db;
 let googleSignInInFlight = false;
+let authStartupTimer = 0;
 let currentUser = null;
 let adminUnsubscribes = [];
 let adminDetailUnsubscribes = [];
@@ -1824,32 +1825,49 @@ window.firebaseReviewExerciseSubmission = async (uid, submissionId, review) => {
   await batch.commit();
 };
 
+authStartupTimer = window.setTimeout(() => {
+  if (!auth) loginMessage("Google sign-in is taking longer than expected. Check your connection; guest access is still available.", true);
+}, 12000);
 try {
-  const [{ initializeApp }, authSdk, firestoreSdk] = await Promise.all([
+  const [{ initializeApp }, authSdk] = await Promise.all([
     import(`${FIREBASE_SDK}/firebase-app.js`),
-    import(`${FIREBASE_SDK}/firebase-auth.js`),
-    import(`${FIREBASE_SDK}/firebase-firestore.js`)
+    import(`${FIREBASE_SDK}/firebase-auth.js`)
   ]);
   const app = initializeApp(FIREBASE_CONFIG);
   auth = authSdk.getAuth(app);
-  db = firestoreSdk.getFirestore(app);
-  window.firebaseDoc = firestoreSdk.doc;
-  window.firebaseGetDoc = firestoreSdk.getDoc;
-  window.firebaseGetDocs = firestoreSdk.getDocs;
-  window.firebaseSetDoc = firestoreSdk.setDoc;
-  window.firebaseQuery = firestoreSdk.query;
-  window.firebaseOrderBy = firestoreSdk.orderBy;
-  window.firebaseLimit = firestoreSdk.limit;
-  window.firebaseRunTransaction = firestoreSdk.runTransaction;
-  window.firebaseCollection = firestoreSdk.collection;
-  window.firebaseCollectionGroup = firestoreSdk.collectionGroup;
-  window.firebaseWriteBatch = firestoreSdk.writeBatch;
-  window.firebaseOnSnapshot = firestoreSdk.onSnapshot;
-  window.firebaseServerTimestamp = firestoreSdk.serverTimestamp;
-  window.firebaseTimestampFromDate = firestoreSdk.Timestamp.fromDate;
-  cloudReady = true;
+  const firestoreReady = import(`${FIREBASE_SDK}/firebase-firestore.js`).then(firestoreSdk => {
+    db = firestoreSdk.getFirestore(app);
+    window.firebaseDoc = firestoreSdk.doc;
+    window.firebaseGetDoc = firestoreSdk.getDoc;
+    window.firebaseGetDocs = firestoreSdk.getDocs;
+    window.firebaseSetDoc = firestoreSdk.setDoc;
+    window.firebaseQuery = firestoreSdk.query;
+    window.firebaseOrderBy = firestoreSdk.orderBy;
+    window.firebaseLimit = firestoreSdk.limit;
+    window.firebaseRunTransaction = firestoreSdk.runTransaction;
+    window.firebaseCollection = firestoreSdk.collection;
+    window.firebaseCollectionGroup = firestoreSdk.collectionGroup;
+    window.firebaseWriteBatch = firestoreSdk.writeBatch;
+    window.firebaseOnSnapshot = firestoreSdk.onSnapshot;
+    window.firebaseServerTimestamp = firestoreSdk.serverTimestamp;
+    window.firebaseTimestampFromDate = firestoreSdk.Timestamp.fromDate;
+    cloudReady = true;
+    startPublicLeaderboard();
+    const adminPanel = document.getElementById("firebaseAdminDashboard");
+    if (window.firebaseIsAdmin && adminPanel && !adminPanel.hidden) startAdminListener();
+    return true;
+  }).catch(error => {
+    console.error("Firebase course data SDK could not initialize", error);
+    window.firebaseSetCloudStatus("Google sign-in is available, but Firebase course sync could not connect: " + readableError(error), true);
+    const adminPanel = document.getElementById("firebaseAdminDashboard");
+    if (window.firebaseIsAdmin && adminPanel && !adminPanel.hidden) {
+      adminPanel.innerHTML = '<section class="panel"><h2>Admin data is unavailable</h2><p>' + escapeHTML(readableError(error)) + '</p></section>';
+    }
+    return false;
+  });
+  clearTimeout(authStartupTimer);
+  authStartupTimer = 0;
   loginMessage("Google sign-in is ready. Continue with your Google account.");
-  startPublicLeaderboard();
   const googleButton = document.getElementById("googleSignInButton");
   if (googleButton) googleButton.disabled = false;
 
@@ -1859,7 +1877,7 @@ try {
       loginMessage("Google sign-in is already in progress. Finish the open Google window first.");
       return;
     }
-    if (!auth || !cloudReady) {
+    if (!auth) {
       loginMessage("The sign-in service is still connecting. Wait a moment and try again.", true);
       return;
     }
@@ -1875,7 +1893,7 @@ try {
       loginMessage(readableError(error), true);
     } finally {
       googleSignInInFlight = false;
-      if (button) button.disabled = !cloudReady;
+      if (button) button.disabled = !auth;
     }
   };
   window.firebaseSignOut = () => authSdk.signOut(auth).catch(error => loginMessage(readableError(error), true));
@@ -1950,16 +1968,29 @@ try {
       window.firebaseProgressHydrating = true;
       try {
         window.activateFirebaseLearner?.(user, isAdmin);
-        let claims = {};
-        try {
-          const token = await authSdk.getIdTokenResult(user);
-          claims = token?.claims || {};
-        } catch (tokenError) {
-          console.warn("Firebase sign-in succeeded but token claims could not be refreshed", tokenError);
-        }
-        if (auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid) return;
-        isAdmin = isCourseAdmin(claims, user);
-        setAdminAccess(isAdmin);
+      } finally {
+        window.firebaseProgressHydrating = false;
+      }
+      window.firebaseSetCloudStatus("Signed in · connecting Firebase course sync");
+      let claims = {};
+      try {
+        const token = await authSdk.getIdTokenResult(user);
+        claims = token?.claims || {};
+      } catch (tokenError) {
+        console.warn("Firebase sign-in succeeded but token claims could not be refreshed", tokenError);
+      }
+      if (auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid) return;
+      isAdmin = isCourseAdmin(claims, user);
+      setAdminAccess(isAdmin);
+      const cloudAvailable = await firestoreReady;
+      if (auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid) return;
+      if (!cloudAvailable) {
+        window.firebaseSetCloudStatus("Signed in. Cloud sync is unavailable; your local progress is retained.", true);
+        loginMessage("Google sign-in succeeded, but course sync could not connect. Your local progress is retained.", true);
+        return;
+      }
+      window.firebaseProgressHydrating = true;
+      try {
         await hydrateProgressFromCloud(user);
         try {
           await hydrateProfileFromCloud(user);
@@ -1993,6 +2024,8 @@ try {
     }
   });
 } catch (error) {
+  clearTimeout(authStartupTimer);
+  authStartupTimer = 0;
   console.error("Firebase web SDK could not initialize", error);
   const button = document.getElementById("googleSignInButton");
   if (button) button.disabled = true;
