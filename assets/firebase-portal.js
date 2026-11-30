@@ -488,7 +488,6 @@ function makeSummary(user, state, login = false) {
       if (item?.passed) assessmentPasses++;
       if (item?.passed) sectionsCompleted++;
     });
-    if ((state?.wheel?.[day]?.seen || []).length >= 25) sectionsCompleted++;
     const mock = state?.mockTests?.[day];
     (mock?.attempts || []).forEach(attempt => { assessmentAttempts++; if (attempt.passed) { mockTestsPassed++; assessmentPasses++; } });
     if (mock?.active) assessmentAttempts++;
@@ -499,7 +498,7 @@ function makeSummary(user, state, login = false) {
   const legacyDays = state?._legacyDayRecords || {};
   const restoredCompletedDays = Object.entries(legacyDays).filter(([, record]) => !!record?.dayComplete).map(([day]) => Number(day) - 1);
   const mergedCompletedDays = Array.from(new Set(completedDays.concat((legacy.completedDays || []).map(Number), restoredCompletedDays))).filter(day => Number.isInteger(day) && day >= 0 && day < 5).sort((a, b) => a - b);
-  sectionsCompleted = Math.max(sectionsCompleted, Number(legacy.sectionsCompleted) || 0);
+  sectionsCompleted = Math.min(40, Math.max(sectionsCompleted, Math.floor(Number(legacy.sectionsCompleted) || 0)));
   assessmentAttempts = Math.max(assessmentAttempts, Number(legacy.assessmentAttempts) || 0);
   assessmentPasses = Math.max(assessmentPasses, Number(legacy.assessmentPasses) || 0);
   mockTestsPassed = Math.max(mockTestsPassed, Number(legacy.mockTestsPassed) || 0);
@@ -526,8 +525,8 @@ function makeSummary(user, state, login = false) {
     xp: Math.max(0, Math.floor(Number(state?.xp) || 0), Number(legacy.xp) || 0),
     completedDays: mergedCompletedDays,
     badges: Array.from(new Set((state?.dayBadges || []).concat(legacy.badges || []).map(Number))).filter(day => Number.isInteger(day) && day >= 0 && day < 5),
-    sectionsCompleted: Math.min(45, sectionsCompleted),
-    sectionsTotal: 45,
+    sectionsCompleted: Math.min(40, sectionsCompleted),
+    sectionsTotal: 40,
     assessmentPasses,
     assessmentAttempts,
     mockTestsPassed,
@@ -544,13 +543,13 @@ function makeSummary(user, state, login = false) {
 function makeDaySummary(state, day) {
   const phases=state?.assessments?.[day]||{},section=state?.dailySections?.[day]||{},pre=phases.pre||{},post=phases.post||{},mock=state?.mockTests?.[day]||{},final=day===4?(state?.finalAssessment||{}):{},wheelQuestions=Math.min(25,(state?.wheel?.[day]?.seen||[]).length),feedback=myFeedback["day-"+(day+1)],feedbackComplete=!!feedback&&Number(feedback.contentRating)>=1&&Number(feedback.contentRating)<=5&&Number(feedback.deliveryRating)>=1&&Number(feedback.deliveryRating)<=5;
   const legacy=state?._legacyDayRecords?.[day+1]||{};
-  const completedSections=Math.max(["topics","simulator","notes","placement","assignment"].filter(key=>!!section[key]).length+(pre.passed?1:0)+(post.passed?1:0)+(wheelQuestions>=25?1:0)+(feedbackComplete?1:0),Number(legacy.completedSections)||0);
+  const completedSections=Math.min(8,Math.max(["topics","simulator","notes","placement","assignment"].filter(key=>!!section[key]).length+(pre.passed?1:0)+(post.passed?1:0)+(feedbackComplete?1:0),Math.floor(Number(legacy.completedSections)||0)));
   const best=item=>(item?.attempts||[]).reduce((score,attempt)=>Math.max(score,Number(attempt.score)||0),0);
   const scores=item=>(item?.attempts||[]).map(x=>({score:Number(x.score)||0,passed:!!x.passed,at:x.at||null,answered:Number(x.answered)||0}));
   const mergeScores=(current,old)=>mergeLearnerProgress({values:current},{values:Array.isArray(old)?old:[]}).values||[];
   const preScores=mergeScores(scores(pre),legacy.preScores),postScores=mergeScores(scores(post),legacy.postScores),mockScores=mergeScores(scores(mock),legacy.mockScores),finalScores=mergeScores(scores(final),legacy.finalScores);
   return {
-    day:day+1,completedSections,sectionsTotal:9,
+    day:day+1,completedSections,sectionsTotal:8,
     preAttempts:Math.max((pre.attempts||[]).length+(pre.active?1:0),Number(legacy.preAttempts)||0),
     prePassed:!!pre.passed||!!legacy.prePassed,preBest:Math.max(best(pre),Number(legacy.preBest)||0),preScores,
     postAttempts:Math.max((post.attempts||[]).length+(post.active?1:0),Number(legacy.postAttempts)||0),
@@ -969,12 +968,12 @@ function adminAnalyticsInRange(record, key, start) {
   const date = adminAnalyticsDate(record, key);
   return !!date && date >= start;
 }
-function collectAdminScoreAttempts(records, selectedDay, start) {
+function collectAdminScoreAttempts(records, selectedModule, start) {
   const phases = [{ key: "pre", scale: 50 }, { key: "post", scale: 50 }, { key: "mock", scale: 10 }, { key: "final", scale: 25 }];
   const output = [];
   records.forEach(record => {
     const day = Number(record.day) || 0;
-    if (selectedModule && day !== selectedDay) return;
+    if (selectedModule !== null && day !== selectedModule) return;
     phases.forEach(phase => {
       const scoreKey = phase.key + "Scores";
       let attempts = Array.isArray(record[scoreKey]) ? record[scoreKey] : [];
@@ -991,8 +990,8 @@ function collectAdminScoreAttempts(records, selectedDay, start) {
   });
   return output;
 }
-function renderAdminScoreSvg(scores, selectedDay) {
-  const days = selectedModule ? [selectedDay] : [1, 2, 3, 4, 5];
+function renderAdminScoreSvg(scores, selectedModule) {
+  const days = selectedModule !== null ? [selectedModule] : [1, 2, 3, 4, 5];
   const phases = [
     { key: "pre", label: "Pre", color: "#526fe4" },
     { key: "post", label: "Post", color: "#1ca58b" },
@@ -1089,13 +1088,14 @@ function renderAdminDonut(title, subtitle, values, labels, colors, centerValue, 
   return '<article class="firebase-chart-card firebase-chart-card--donut"><header class="firebase-chart-title"><div><h3>' + title + '</h3><p>' + subtitle + '</p></div></header><div class="firebase-donut-layout"><div class="firebase-donut" style="background:conic-gradient(' + segments.join(",") + ')" role="img" aria-label="' + title + '"><div class="firebase-donut-center"><b>' + centerValue + '</b><small>' + centerLabel + '</small></div></div><div class="firebase-donut-legend">' + legend + '</div></div></article>';
 }
 function buildAdminAnalytics(selectedDayValue, range) {
-  const selectedModule = selectedDayValue === "all" ? null : Number(selectedDayValue);
+  const parsedModule = Number(selectedDayValue);
+  const selectedModule = Number.isInteger(parsedModule) && parsedModule >= 1 && parsedModule <= 5 ? parsedModule : null;
   const start = adminAnalyticsStart(range);
-  const dayRecords = adminAllDayRecords.filter(record => !selectedModule || Number(record.day) === selectedDay);
-  const attendance = adminAttendance.filter(record => (!selectedModule || Number(record.day) === selectedDay) && adminAnalyticsInRange(record, "punchedInAt", start));
-  const feedback = adminFeedback.filter(record => (!selectedModule || Number(record.day) === selectedDay) && adminAnalyticsInRange(record, "submittedAt", start));
+  const dayRecords = adminAllDayRecords.filter(record => selectedModule === null || Number(record.day) === selectedModule);
+  const attendance = adminAttendance.filter(record => (selectedModule === null || Number(record.day) === selectedModule) && adminAnalyticsInRange(record, "punchedInAt", start));
+  const feedback = adminFeedback.filter(record => (selectedModule === null || Number(record.day) === selectedModule) && adminAnalyticsInRange(record, "submittedAt", start));
   const signIns = adminUsers.filter(user => adminAnalyticsInRange(user, "lastLoginAt", start));
-  const scores = collectAdminScoreAttempts(adminAllDayRecords, selectedDay, start);
+  const scores = collectAdminScoreAttempts(adminAllDayRecords, selectedModule, start);
   const participants = adminUsers;
   const scoreAverage = scores.length ? scores.reduce((sum, item) => sum + item.percent, 0) / scores.length : null;
   const passCount = scores.filter(item => item.passed).length;
@@ -1103,29 +1103,29 @@ function buildAdminAnalytics(selectedDayValue, range) {
   const ratings = feedback.flatMap(item => [Number(item.contentRating), Number(item.deliveryRating)]).filter(value => value >= 1 && value <= 5);
   const feedbackAverage = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : null;
   const averageXP = participants.length ? Math.round(participants.reduce((sum, user) => sum + (Number(user.xp) || 0), 0) / participants.length) : 0;
-  const completeCount = selectedDay
+  const completeCount = selectedModule
     ? participants.filter(user => (user.completedDays || []).includes(selectedModule - 1) || dayRecords.some(record => record.uid === user.id && Number(record.day) === selectedModule && record.dayComplete)).length
     : participants.filter(user => (user.completedDays || []).length >= 5 || dayRecords.filter(record => record.uid === user.id).some(record => record.dayComplete)).length;
-  const allDayActivity = adminAttendance.filter(record => !selectedModule || Number(record.day) === selectedDay)
-    .concat(adminFeedback.filter(record => !selectedModule || Number(record.day) === selectedDay));
-  const startedIds = new Set(dayRecords.filter(record => (!selectedModule || Number(record.day) === selectedDay) && (Number(record.completedSections) > 0 || Number(record.preAttempts) > 0 || Number(record.postAttempts) > 0 || Number(record.mockAttempts) > 0 || Number(record.wheelQuestions) > 0 || record.notesSaved || record.assignmentSubmitted)).map(record => record.uid).concat(allDayActivity.map(record => record.uid).filter(Boolean)));
+  const allDayActivity = adminAttendance.filter(record => selectedModule === null || Number(record.day) === selectedModule)
+    .concat(adminFeedback.filter(record => selectedModule === null || Number(record.day) === selectedModule));
+  const startedIds = new Set(dayRecords.filter(record => (selectedModule === null || Number(record.day) === selectedModule) && (Number(record.completedSections) > 0 || Number(record.preAttempts) > 0 || Number(record.postAttempts) > 0 || Number(record.mockAttempts) > 0 || Number(record.wheelQuestions) > 0 || record.notesSaved || record.assignmentSubmitted)).map(record => record.uid).concat(allDayActivity.map(record => record.uid).filter(Boolean)));
   const startedCount = participants.filter(user => {
-    const complete = selectedDay
+    const complete = selectedModule
       ? (user.completedDays || []).includes(selectedModule - 1) || dayRecords.some(record => record.uid === user.id && Number(record.day) === selectedModule && record.dayComplete)
       : (user.completedDays || []).length >= 5 || dayRecords.filter(record => record.uid === user.id).some(record => record.dayComplete);
     const hasDayActivity = startedIds.has(user.id);
-    const hasCourseActivity = !selectedModule && (Number(user.sectionsCompleted) > 0 || (user.completedDays || []).length > 0);
+    const hasCourseActivity = selectedModule === null && (Number(user.sectionsCompleted) > 0 || (user.completedDays || []).length > 0);
     return !complete && (hasDayActivity || hasCourseActivity);
   }).length;
   const notStartedCount = Math.max(0, participants.length - completeCount - startedCount);
   const kpis = [
     ["Registered learners", adminUsers.length, "All Google-authenticated profiles"],
     ["Active · 24 hours", adminUsers.filter(user => (dateValue(user.lastActivityAt)?.getTime() || 0) >= Date.now() - 86400000).length, "Recent saved activity"],
-    [selectedModule ? "Module " + selectedModule + " completed" : "Five-module completions", completeCount, selectedModule ? "Learners completing this day" : "Learners completing all five modules"],
+    [selectedModule !== null ? "Module " + selectedModule + " completed" : "Five-module completions", completeCount, selectedModule !== null ? "Learners completing this day" : "Learners completing all five modules"],
     ["Average learner XP", averageXP, "Across registered learners"],
     ["Learners signed in", signIns.length, "Latest sign-in in selected period"],
     ["Attendance sessions", attendance.length, "Filtered by day and date range"],
-    ["Assessment attempts", scores.length, selectedModule ? "Module " + selectedModule + " attempts" : "Across all five modules"],
+    ["Assessment attempts", scores.length, selectedModule !== null ? "Module " + selectedModule + " attempts" : "Across all five modules"],
     ["Average score", scoreAverage == null ? "—" : Math.round(scoreAverage) + "%", "Normalized across assessment types"],
     ["Feedback entries", feedback.length, "Filtered by day and date range"],
     ["Feedback rating", feedbackAverage == null ? "—" : feedbackAverage.toFixed(1) + " / 5", ratings.length + " individual ratings"]
@@ -1139,11 +1139,11 @@ function buildAdminAnalytics(selectedDayValue, range) {
   ].join("");
   const scoreLegend = '<div class="firebase-chart-legend"><span><i style="background:#526fe4"></i>Pre</span><span><i style="background:#1ca58b"></i>Post</span><span><i style="background:#e4a43b"></i>Mock</span><span><i style="background:#8b69d5"></i>Final</span></div>';
   const scoreChart = scores.length
-    ? renderAdminScoreSvg(scores, selectedDay)
+    ? renderAdminScoreSvg(scores, selectedModule)
     : '<div class="firebase-chart-empty">No assessment attempts match this day and date range yet.</div>';
   const activityChart = renderAdminActivitySvg(signIns, attendance, feedback, range);
   const completionValues = [completeCount, startedCount, notStartedCount];
-  const completionDonut = renderAdminDonut("Learner progress", selectedModule ? "Completion status for Module " + selectedModule : "Five-module course completion status", completionValues, ["Complete", "In progress", "Not started"], ["#1ca58b", "#526fe4", "#e8edf4"], participants.length ? Math.round(completeCount / participants.length * 100) + "%" : "0%", "complete");
+  const completionDonut = renderAdminDonut("Learner progress", selectedModule !== null ? "Completion status for Module " + selectedModule : "Five-module course completion status", completionValues, ["Complete", "In progress", "Not started"], ["#1ca58b", "#526fe4", "#e8edf4"], participants.length ? Math.round(completeCount / participants.length * 100) + "%" : "0%", "complete");
   const outcomeDonut = renderAdminDonut("Assessment outcomes", "Attempts in the selected period", [passCount, Math.max(0, scores.length - passCount)], ["Passed", "Retry needed"], ["#1ca58b", "#f1b65c"], passRate == null ? "—" : passRate + "%", "pass rate");
   const ratingCounts = [1,2,3,4,5].map(stars => ratings.filter(value => value === stars).length);
   const ratingColors = ["#df6f6f", "#ed9b55", "#e3bb53", "#5cae8c", "#5271df"];
@@ -1151,7 +1151,7 @@ function buildAdminAnalytics(selectedDayValue, range) {
   const completedPunches = attendance.filter(item => !!item.punchedOutAt).length;
   const openPunches = Math.max(0, attendance.length - completedPunches);
   const attendanceDonut = renderAdminDonut("Attendance", "Punch-out completion", [completedPunches, openPunches], ["Punched out", "Still open"], ["#1ca58b", "#e4a43b"], attendance.length ? Math.round(completedPunches / attendance.length * 100) + "%" : "—", "closed");
-  const dayLabel = selectedModule ? "Module " + selectedModule : "All days";
+  const dayLabel = selectedModule !== null ? "Module " + selectedModule : "All days";
   const rangeLabel = range === "all" ? "All time · 12-month trend" : "Last " + range + " days";
   const errors = Object.entries(adminAnalyticsErrors).map(entry => '<div class="firebase-analytics-warning">' + entry[0] + ' analytics could not load: ' + escapeHTML(entry[1]) + '</div>').join("");
   const html = '<section class="firebase-powerbi"><header class="firebase-powerbi-head"><div><span class="eyebrow" style="color:#5368c9">COHORT ANALYTICS · REAL-TIME</span><h2>Learning performance overview</h2><p>Scores, participation, attendance, and learner feedback update from live Firestore records.</p></div><div class="firebase-analytics-filters"><label>Course day<select id="adminAnalyticsDay">' + dayOptions + '</select></label><label>Activity period<select id="adminAnalyticsRange">' + rangeOptions + '</select></label><button class="action secondary firebase-print-dashboard" id="printAdminDashboard">Print / Save PDF</button></div></header><div class="firebase-analytics-grid"><article class="firebase-chart-card firebase-chart-card--score"><header class="firebase-chart-title"><div><h3>Assessment score trends</h3><p>Average score by day, normalized to percent; hover bars for attempt counts.</p></div><span class="firebase-chart-tag">' + dayLabel + '</span></header>' + scoreChart + scoreLegend + '</article><article class="firebase-chart-card firebase-chart-card--activity"><header class="firebase-chart-title"><div><h3>Engagement over time</h3><p>Sign-ins, attendance, and feedback across the selected period.</p></div><span class="firebase-chart-tag">' + rangeLabel + '</span></header>' + activityChart + '<div class="firebase-chart-legend"><span><i style="background:#526fe4"></i>Latest sign-ins</span><span><i style="background:#1ca58b"></i>Attendance</span><span><i style="background:#e4a43b"></i>Feedback</span></div><p class="firebase-sync-note">Sign-ins represent each learner’s latest recorded login; attendance and feedback respond to the day filter.</p></article>' + completionDonut + outcomeDonut + feedbackDonut + attendanceDonut + '</div>' + errors + '</section>';
@@ -1196,7 +1196,7 @@ function renderAdminDashboard(fromCache = false) {
   if (document.getElementById("adminSearch")) adminSearchTerm = document.getElementById("adminSearch").value;
   if (document.getElementById("adminAnalyticsDay")) adminAnalyticsModule = document.getElementById("adminAnalyticsDay").value;
   if (document.getElementById("adminAnalyticsRange")) adminAnalyticsRange = document.getElementById("adminAnalyticsRange").value;
-  const insights = buildAdminAnalytics(adminAnalyticsDay, adminAnalyticsRange);
+  const insights = buildAdminAnalytics(adminAnalyticsModule, adminAnalyticsRange);
   const activeSince = Date.now() - 24 * 60 * 60 * 1000;
   const active = adminUsers.filter(user => (dateValue(user.lastActivityAt)?.getTime() || 0) >= activeSince).length;
   const complete = adminUsers.filter(user => (user.completedDays || []).length >= 5).length;
@@ -1221,7 +1221,7 @@ function renderAdminDashboard(fromCache = false) {
     return `<tr>
     <td class="user-cell"><b>${escapeHTML(user.displayName || "Learner")}</b><span>${escapeHTML(user.email || "")}</span><button class="action secondary admin-detail-button" data-learner-uid="${escapeHTML(user.id)}">View individual detail</button></td>
     <td>${escapeHTML(formatDate(user.lastLoginAt))}</td><td>${escapeHTML(formatDate(user.lastAttemptAt))}<br><span style="color:#7b8498">${escapeHTML(user.lastAttemptLabel || "")}</span></td>
-    <td>${escapeHTML(formatDate(user.createdAt))}</td><td>${(user.completedDays || []).length} / 5</td><td>${Number(user.sectionsCompleted) || 0} / 45</td>
+    <td>${escapeHTML(formatDate(user.createdAt))}</td><td>${(user.completedDays || []).length} / 5</td><td>${Number(user.sectionsCompleted) || 0} / 40</td>
     <td>${Number(user.assessmentPasses) || 0} / ${Number(user.assessmentAttempts) || 0}</td><td>${scoreCell("pre")}</td><td>${scoreCell("post")}</td><td>${Number(user.mockTestsPassed) || 0}</td>
     <td>${Number(user.attendanceCount) || 0}</td><td>${Number(user.averageContentRating) ? `${Number(user.averageContentRating).toFixed(1)} / 5` : "—"}</td><td>${Number(user.averageDeliveryRating) ? `${Number(user.averageDeliveryRating).toFixed(1)} / 5` : "—"}</td>
     <td>${(user.badges || []).length}</td><td>${Number(user.xp) || 0}</td><td>${escapeHTML(formatDate(user.lastActivityAt))}</td></tr>`;
@@ -1243,7 +1243,7 @@ function renderAdminDashboard(fromCache = false) {
     <section class="firebase-users"><div class="panelhead"><div><h2>All learner records</h2><p class="assessment-sub">Open an individual profile for daily scores, notes/assignment completion, feedback, and attendance punches.</p></div></div><div class="firebase-users-toolbar"><input id="adminSearch" type="search" placeholder="Filter by learner name or email" aria-label="Filter learner records"><button class="action" id="downloadAdminCsv">Download performance CSV</button><button class="action secondary" id="downloadActivityCsv">Download feedback & attendance CSV</button></div><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Learner</th><th>Last sign-in</th><th>Last attempt</th><th>Registered</th><th>Days</th><th>Sections</th><th>Assessment pass / attempts</th><th>Final pre score</th><th>Final post score</th><th>Mock passes</th><th>Attendance</th><th>Content rating</th><th>Delivery rating</th><th>Badges</th><th>XP</th><th>Last activity</th></tr></thead><tbody>${rows || `<tr><td colspan="16" class="firebase-empty">${adminUsers.length ? "No learners match this filter." : "No Google learner profiles are recorded yet."}</td></tr>`}</tbody></table></div><p class="firebase-sync-note">Live Firestore listeners · ${new Date().toLocaleTimeString()} · Learner progress, feedback and punches update as they are saved.</p></section>${details}`;
   document.getElementById("adminSearch")?.addEventListener("input", event => { adminSearchTerm = event.target.value; renderAdminDashboard(fromCache); });
   const dayFilter = document.getElementById("adminAnalyticsDay");
-  if (dayFilter) { dayFilter.value = adminAnalyticsDay; dayFilter.addEventListener("change", event => { adminAnalyticsModule = event.target.value; renderAdminDashboard(fromCache); }); }
+  if (dayFilter) { dayFilter.value = adminAnalyticsModule; dayFilter.addEventListener("change", event => { adminAnalyticsModule = event.target.value; renderAdminDashboard(fromCache); }); }
   const rangeFilter = document.getElementById("adminAnalyticsRange");
   if (rangeFilter) { rangeFilter.value = adminAnalyticsRange; rangeFilter.addEventListener("change", event => { adminAnalyticsRange = event.target.value; renderAdminDashboard(fromCache); }); }
   document.getElementById("printAdminDashboard")?.addEventListener("click", () => window.print());
@@ -1259,7 +1259,7 @@ function renderAdminDashboard(fromCache = false) {
   root.querySelectorAll("[data-learner-uid]").forEach(button => button.addEventListener("click", () => openAdminLearnerDetail(button.dataset.learnerUid)));
 }
 
-async function finalAssessmentScore(record, phase, scale) {
+function finalAssessmentScore(record, phase, scale) {
  const attempts=Array.isArray(record?.[phase+"Scores"])?record[phase+"Scores"]:[];
  if(attempts.length){const last=attempts[attempts.length-1];return {score:Number(last.score)||0,legacy:false,scale};}
  const count=Number(record?.[phase+"Attempts"])||0;
