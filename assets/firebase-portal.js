@@ -135,9 +135,26 @@ function installPortalControls() {
   if (profileDetails && !document.getElementById("firebaseCloudStatus")) {
     const cloudStatus = document.createElement("small");
     cloudStatus.id = "firebaseCloudStatus";
-    cloudStatus.textContent = "Guest profile · device only";
+    cloudStatus.textContent = "Not synced · device only";
     profileDetails.append(cloudStatus);
   }
+  if (profileDetails && !document.getElementById("firebaseConnectGoogle")) {
+    const connect = document.createElement("button");
+    connect.type = "button";
+    connect.id = "firebaseConnectGoogle";
+    connect.className = "firebase-connect-account";
+    connect.textContent = "Connect Google · sync across devices";
+    connect.addEventListener("click", () => window.firebaseOpenGoogleSignIn?.());
+    profileDetails.append(connect);
+  }
+  window.firebaseOpenGoogleSignIn = function () {
+    const login = document.querySelector(".loginbox");
+    if (!login) return;
+    login.classList.add("show");
+    loginMessage("Sign in with the Google account you use on your other devices. Your saved progress here will be preserved and merged.");
+    const button = document.getElementById("googleSignInButton");
+    if (button && !button.disabled) button.focus();
+  };
 
   if (!document.getElementById("firebaseAdminDashboard")) {
     const content = document.querySelector(".content");
@@ -156,7 +173,9 @@ function installPortalControls() {
     .firebase-admin-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.firebase-admin-kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px}.firebase-admin-kpi small{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px}.firebase-admin-kpi strong{display:block;margin-top:8px;font:800 24px Manrope;color:#203052}
     .firebase-analysis{background:#fff;border:1px solid var(--line);border-radius:16px;padding:19px;margin-bottom:16px}.firebase-analysis h2,.firebase-users h2{font:800 15px Manrope;margin:0}.firebase-analysis>p{font-size:11px;color:var(--muted);line-height:1.5}.firebase-day-chart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end;margin-top:16px}.firebase-day-bar{display:grid;gap:7px;text-align:center}.firebase-day-bar>div{height:88px;display:flex;align-items:flex-end;justify-content:center;background:#f4f6fa;border-radius:9px;overflow:hidden}.firebase-day-bar i{display:block;width:55%;min-height:4px;background:linear-gradient(#7590f5,#3e61dc);border-radius:8px 8px 0 0}.firebase-day-bar b{font:10px 'DM Mono';color:#35425d}.firebase-day-bar small{font-size:9px;color:var(--muted)}
     .firebase-users{background:#fff;border:1px solid var(--line);border-radius:16px;padding:19px}.firebase-users-toolbar{display:flex;align-items:center;gap:9px;margin:14px 0}.firebase-users-toolbar input{flex:1;min-width:120px;border:1px solid #dce1ea;border-radius:9px;padding:10px;font-size:11px}.firebase-users-toolbar button{white-space:nowrap}.firebase-table-wrap{overflow:auto;border:1px solid #e8ebf1;border-radius:11px}.firebase-table{width:100%;border-collapse:collapse;min-width:980px;text-align:left}.firebase-table th{position:sticky;top:0;background:#f7f8fb;color:#6b758a;font:10px 'DM Mono';text-transform:uppercase;letter-spacing:.3px;padding:11px 10px;border-bottom:1px solid #e6e9ef}.firebase-table td{padding:11px 10px;border-bottom:1px solid #edf0f4;color:#35415b;font-size:10px;vertical-align:top}.firebase-table tr:last-child td{border-bottom:0}.firebase-table .user-cell b,.firebase-table .user-cell span{display:block;max-width:180px;overflow-wrap:anywhere}.firebase-table .user-cell span{font-size:9px;color:#7c8699;margin-top:4px}.admin-detail-button{margin-top:8px!important;font-size:9px!important;padding:7px 8px!important}.firebase-detail{margin-top:16px;padding:19px;background:linear-gradient(145deg,#f8fbff,#fff);border:1px solid #d7e1f2;border-radius:16px}.firebase-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}.firebase-detail-head h2{margin:5px 0;font:800 20px Manrope;color:#213253}.firebase-detail-head p{margin:0;color:#69758b;font-size:11px}.firebase-detail-scroll{display:grid;gap:12px}.firebase-detail-scroll h3{font:800 13px Manrope;color:#2b3b5c;margin:5px 0 -3px}.firebase-error{padding:10px 12px;background:#fff1ef;color:#9b382e;border-radius:9px;font-size:11px}.firebase-empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.firebase-sync-note{font-size:10px;color:var(--muted);margin-top:10px}
-    .firebase-notification-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.firebase-notification-actions a{font-size:11px;font-weight:700;color:#3c59b7;text-decoration:none}.notification-open-day{padding:7px 10px!important;font-size:10px!important}.notification-nav-count{float:right;min-width:18px;padding:2px 5px;border-radius:99px;background:#e8efff;color:#3d58be;font:9px 'DM Mono';text-align:center}.firebase-profile,.firebase-notifications{padding:26px 0 50px}.firebase-profile[hidden],.firebase-notifications[hidden]{display:none}.firebase-profile-head,.firebase-notifications-head,.firebase-comms-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:17px}.firebase-profile-head h1,.firebase-notifications-head h1{font:800 26px Manrope;margin:5px 0;color:#203052}.firebase-profile-head p,.firebase-notifications-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.firebase-profile-card{max-width:850px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:16px}.firebase-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.firebase-profile-field{display:grid;gap:6px}.firebase-profile-field label{font-size:11px;font-weight:700;color:#43516d}.firebase-profile-field input{width:100%;border:1px solid #dce2ec;border-radius:9px;padding:10px 11px;color:#33415b;font-size:12px}.firebase-profile-field small{font-size:10px;color:#758096;line-height:1.45}.firebase-profile-field.wide{grid-column:1/-1}.firebase-profile-card .action{margin-top:17px}.firebase-profile-sync{margin:12px 0 0;color:#55708d;font-size:10px}.firebase-notification-list{display:grid;gap:11px;max-width:900px}.firebase-notification{padding:16px;border:1px solid #dfe5ee;border-radius:14px;background:#fff}.firebase-notification-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.firebase-notification h3{margin:0;font:800 14px Manrope;color:#253553}.firebase-notification p{margin:9px 0 0;color:#5f6b82;font-size:12px;line-height:1.65;white-space:pre-wrap}.firebase-notification time{font:10px 'DM Mono';color:#768197;white-space:nowrap}.firebase-comms{margin:0 0 16px;padding:19px;border:1px solid #d7e1f2;border-radius:16px;background:linear-gradient(145deg,#f6f9ff,#fff)}.firebase-comms h2{margin:0;font:800 16px Manrope;color:#243454}.firebase-comms p{font-size:11px;line-height:1.55;color:#67738a;margin:6px 0 0}.firebase-comms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.firebase-comms-grid label{display:grid;gap:6px;color:#49566f;font-size:10px;font-weight:700}.firebase-comms-grid input,.firebase-comms-grid select,.firebase-comms-grid textarea{width:100%;border:1px solid #dce2ed;border-radius:9px;padding:10px;background:#fff;color:#35425d;font-size:11px}.firebase-comms-grid textarea{min-height:94px;resize:vertical}.firebase-comms-grid .wide{grid-column:1/-1}.firebase-comms-check{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:8px!important;font-size:11px!important}.firebase-comms-check input{width:auto}.firebase-comms-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px}.firebase-comms-actions small{color:#69768d;font-size:10px;line-height:1.45}
+    .firebase-notification-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.firebase-notification-actions a{font-size:11px;font-weight:700;color:#3c59b7;text-decoration:none}.notification-open-day{padding:7px 10px!important;font-size:10px!important}.firebase-connect-account{display:block;margin-top:4px;padding:5px 8px;border:1px solid #d9e2f4;border-radius:999px;background:#f5f8ff;color:#3d58b7;font:700 9px Manrope;cursor:pointer;text-align:left;white-space:nowrap}
+    .firebase-connect-account[hidden]{display:none}
+    .notification-nav-count{float:right;min-width:18px;padding:2px 5px;border-radius:99px;background:#e8efff;color:#3d58be;font:9px 'DM Mono';text-align:center}.firebase-profile,.firebase-notifications{padding:26px 0 50px}.firebase-profile[hidden],.firebase-notifications[hidden]{display:none}.firebase-profile-head,.firebase-notifications-head,.firebase-comms-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:17px}.firebase-profile-head h1,.firebase-notifications-head h1{font:800 26px Manrope;margin:5px 0;color:#203052}.firebase-profile-head p,.firebase-notifications-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.firebase-profile-card{max-width:850px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:16px}.firebase-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.firebase-profile-field{display:grid;gap:6px}.firebase-profile-field label{font-size:11px;font-weight:700;color:#43516d}.firebase-profile-field input{width:100%;border:1px solid #dce2ec;border-radius:9px;padding:10px 11px;color:#33415b;font-size:12px}.firebase-profile-field small{font-size:10px;color:#758096;line-height:1.45}.firebase-profile-field.wide{grid-column:1/-1}.firebase-profile-card .action{margin-top:17px}.firebase-profile-sync{margin:12px 0 0;color:#55708d;font-size:10px}.firebase-notification-list{display:grid;gap:11px;max-width:900px}.firebase-notification{padding:16px;border:1px solid #dfe5ee;border-radius:14px;background:#fff}.firebase-notification-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.firebase-notification h3{margin:0;font:800 14px Manrope;color:#253553}.firebase-notification p{margin:9px 0 0;color:#5f6b82;font-size:12px;line-height:1.65;white-space:pre-wrap}.firebase-notification time{font:10px 'DM Mono';color:#768197;white-space:nowrap}.firebase-comms{margin:0 0 16px;padding:19px;border:1px solid #d7e1f2;border-radius:16px;background:linear-gradient(145deg,#f6f9ff,#fff)}.firebase-comms h2{margin:0;font:800 16px Manrope;color:#243454}.firebase-comms p{font-size:11px;line-height:1.55;color:#67738a;margin:6px 0 0}.firebase-comms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.firebase-comms-grid label{display:grid;gap:6px;color:#49566f;font-size:10px;font-weight:700}.firebase-comms-grid input,.firebase-comms-grid select,.firebase-comms-grid textarea{width:100%;border:1px solid #dce2ed;border-radius:9px;padding:10px;background:#fff;color:#35425d;font-size:11px}.firebase-comms-grid textarea{min-height:94px;resize:vertical}.firebase-comms-grid .wide{grid-column:1/-1}.firebase-comms-check{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:8px!important;font-size:11px!important}.firebase-comms-check input{width:auto}.firebase-comms-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px}.firebase-comms-actions small{color:#69768d;font-size:10px;line-height:1.45}
     @media(max-width:800px){.firebase-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.firebase-admin-head,.firebase-detail-head,.firebase-profile-head,.firebase-notifications-head,.firebase-comms-head{flex-direction:column}.firebase-users{padding:13px}.firebase-users-toolbar{flex-wrap:wrap}.firebase-users-toolbar input{flex-basis:100%}.firebase-profile-grid,.firebase-comms-grid{grid-template-columns:1fr}.firebase-profile-field.wide,.firebase-comms-grid .wide{grid-column:auto}.firebase-comms-actions{align-items:flex-start;flex-direction:column}}
 
     .firebase-admin-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -303,9 +322,11 @@ function renderProfilePanel() {
   if (!root) return;
   const profile = profileFromState(activeLearnerState());
   const signed = !!currentUser;
+  const connectAction = signed ? "" : '<button class="action secondary" id="profileConnectGoogle" type="button">Connect Google and sync across devices</button>';
   root.innerHTML = `<header class="firebase-profile-head"><div><span class="eyebrow" style="color:#5368c9">LEARNER IDENTITY</span><h1 id="firebaseProfileTitle">My profile</h1><p>Use your correct professional name on badges and certificates. Add the links and details you want your course team to see.</p></div><span class="firebase-live-indicator">${signed ? "CLOUD SYNC ACTIVE" : "DEVICE PROFILE"}</span></header>
-    <section class="firebase-profile-card"><div class="firebase-profile-grid"><div class="firebase-profile-field wide"><label for="profileFullName">Full name for badges and certificates</label><input id="profileFullName" maxlength="120" value="${escapeHTML(profile.fullName)}" placeholder="Your professional name"><small>This replaces the name shown on newly generated badges and certificates.</small></div><div class="firebase-profile-field"><label for="profileLinkedIn">LinkedIn profile</label><input id="profileLinkedIn" maxlength="300" value="${escapeHTML(profile.linkedinUrl)}" placeholder="linkedin.com/in/your-profile"></div><div class="firebase-profile-field"><label for="profileGitHub">GitHub profile</label><input id="profileGitHub" maxlength="300" value="${escapeHTML(profile.githubUrl)}" placeholder="github.com/your-handle"></div><div class="firebase-profile-field"><label for="profileDomain">Engineering domain</label><input id="profileDomain" maxlength="120" value="${escapeHTML(profile.domain)}" placeholder="e.g., Cloud, AI/ML, Cybersecurity"></div><div class="firebase-profile-field"><label for="profileCollege">College name</label><input id="profileCollege" maxlength="180" value="${escapeHTML(profile.collegeName)}" placeholder="Your college or university"></div></div><button class="action" id="saveLearnerProfile">Save profile</button><p class="firebase-profile-sync">${signed ? "Your profile is synced to the protected admin record and is available on your next device sign-in." : "Sign in with Google to sync this profile and make it available to the course team."}</p></section>`;
+    <section class="firebase-profile-card"><div class="firebase-profile-grid"><div class="firebase-profile-field wide"><label for="profileFullName">Full name for badges and certificates</label><input id="profileFullName" maxlength="120" value="${escapeHTML(profile.fullName)}" placeholder="Your professional name"><small>This replaces the name shown on newly generated badges and certificates.</small></div><div class="firebase-profile-field"><label for="profileLinkedIn">LinkedIn profile</label><input id="profileLinkedIn" maxlength="300" value="${escapeHTML(profile.linkedinUrl)}" placeholder="linkedin.com/in/your-profile"></div><div class="firebase-profile-field"><label for="profileGitHub">GitHub profile</label><input id="profileGitHub" maxlength="300" value="${escapeHTML(profile.githubUrl)}" placeholder="github.com/your-handle"></div><div class="firebase-profile-field"><label for="profileDomain">Engineering domain</label><input id="profileDomain" maxlength="120" value="${escapeHTML(profile.domain)}" placeholder="e.g., Cloud, AI/ML, Cybersecurity"></div><div class="firebase-profile-field"><label for="profileCollege">College name</label><input id="profileCollege" maxlength="180" value="${escapeHTML(profile.collegeName)}" placeholder="Your college or university"></div></div><button class="action" id="saveLearnerProfile">Save profile</button><p class="firebase-profile-sync">${signed ? "Your profile is synced to the protected admin record and is available on your next device sign-in." : "This profile is saved on this browser. Connecting Google will preserve and merge this progress for use on other devices."}</p>${connectAction}</section>`;
   document.getElementById("saveLearnerProfile")?.addEventListener("click", saveLearnerProfile);
+  document.getElementById("profileConnectGoogle")?.addEventListener("click", () => window.firebaseOpenGoogleSignIn?.());
 }
 
 function saveLearnerProfile() {
@@ -363,45 +384,80 @@ const DAILY_REFERENCE_LINKS = [
   { title: "NASA: Learning Resources", url: "https://www.nasa.gov/learning-resources/" }
 ];
 function generatedNoticeKey(uid) { return "fieldGuideNotifications:" + uid; }
+function generatedNoticeId(item, sessionDate = localSessionDate()) {
+  const slug = value => String(value || "notice").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "notice";
+  const day = Number(item?.day);
+  const moduleKey = Number.isInteger(day) && day >= 0 && day < 5 ? "m" + (day + 1) : "course";
+  const dateKey = String(sessionDate || "unknown").replace(/[^0-9-]/g, "") || "unknown";
+  return "auto-" + dateKey + "-" + slug(item?.kind) + "-" + moduleKey + "-" + slug(item?.title);
+}
 function addGeneratedNotification(item) {
-  if (!currentUser) return;
-  const notice = { ...item, createdAt: item.createdAt || new Date().toISOString(), localOnly: true };
-  generatedNotifications.unshift(notice);
-  generatedNotifications = generatedNotifications.slice(0, 100);
+  if (!currentUser || !item?.title || !item?.message) return;
+  const state = activeLearnerState();
+  const history = Array.isArray(state?.notificationHistory) ? state.notificationHistory.slice() : generatedNotifications.slice();
+  const id = String(item.id || generatedNoticeId(item));
+  const existingIndex = history.findIndex(notice => notice.id === id);
+  const previous = existingIndex >= 0 ? history[existingIndex] : null;
+  if (previous && previous.title === item.title && previous.message === item.message && previous.referenceUrl === item.referenceUrl) return;
+  const notice = { ...item, id, createdAt: previous?.createdAt || item.createdAt || new Date().toISOString() };
+  if (existingIndex >= 0) history.splice(existingIndex, 1);
+  history.unshift(notice);
+  generatedNotifications = history.slice(0, 100);
+  if (state) {
+    state.notificationHistory = generatedNotifications.slice();
+    queueProgress(state);
+  }
   try { localStorage.setItem(generatedNoticeKey(currentUser.uid), JSON.stringify(generatedNotifications)); } catch (_) {}
   updateNotificationBadge();
   if (!document.getElementById("firebaseNotificationsPanel")?.hidden) renderNotificationsPanel();
 }
 function loadGeneratedNotifications(user) {
+  const state = activeLearnerState() || {};
+  let saved = [];
   try {
-    const saved = JSON.parse(localStorage.getItem(generatedNoticeKey(user.uid)) || "[]");
-    generatedNotifications = Array.isArray(saved) ? saved.slice(0, 100) : [];
-  } catch (_) { generatedNotifications = []; }
+    const parsed = JSON.parse(localStorage.getItem(generatedNoticeKey(user.uid)) || "[]");
+    saved = Array.isArray(parsed) ? parsed : [];
+  } catch (_) {}
+  const byId = new Map();
+  [...(Array.isArray(state.notificationHistory) ? state.notificationHistory : []), ...saved].forEach(item => {
+    if (!item?.title || !item?.message) return;
+    const id = String(item.id || generatedNoticeId(item));
+    byId.set(id, { ...item, id });
+  });
+  generatedNotifications = Array.from(byId.values())
+    .sort((a, b) => (dateValue(b.createdAt)?.getTime() || 0) - (dateValue(a.createdAt)?.getTime() || 0))
+    .slice(0, 100);
+  state.notificationHistory = generatedNotifications.slice();
+  queueProgress(state);
+  try { localStorage.setItem(generatedNoticeKey(user.uid), JSON.stringify(generatedNotifications)); } catch (_) {}
 }
 function addDailyLearnerNotifications(user, state) {
   if (!user || window.firebaseIsAdmin) return;
-  const today = localSessionDate(), key = "fieldGuideDailyWelcome:" + user.uid;
-  try { if (localStorage.getItem(key) === today) return; localStorage.setItem(key, today); } catch (_) {}
-  addGeneratedNotification({ kind: "Welcome", title: "Welcome back to your learning module", message: "Welcome back, " + String(state?.profile?.fullName || state?.name || user.displayName || "Learner") + ". Your five-module engineering journey is ready.", day: 0, referenceTitle: DAILY_REFERENCE_LINKS[0].title, referenceUrl: DAILY_REFERENCE_LINKS[0].url });
+  const addOnce = item => {
+    const id = generatedNoticeId(item);
+    if ((state?.notificationHistory || []).some(notice => notice.id === id)) return;
+    addGeneratedNotification({ ...item, id });
+  };
+  addOnce({ kind: "Welcome", title: "Welcome back to your learning module", message: "Welcome back, " + String(state?.profile?.fullName || state?.name || user.displayName || "Learner") + ". Your five-module engineering journey is ready.", day: 0, referenceTitle: DAILY_REFERENCE_LINKS[0].title, referenceUrl: DAILY_REFERENCE_LINKS[0].url });
   const day = Array.from({ length: 5 }, (_, i) => i).find(i => !state?.dayAwards?.[i]);
   if (day !== undefined) {
     const daily = makeDaySummary(state || {}, day);
-    addGeneratedNotification({ kind: "Reminder", title: "Continue Module " + (day + 1) + " · " + daily.completedSections + " of 9 sections", message: "Complete the remaining learning sections today to earn your XP, badge and certificate.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
+    addOnce({ kind: "Reminder", title: "Continue Module " + (day + 1), message: "Complete the remaining " + Math.max(0, 9 - daily.completedSections) + " learning sections today to earn your XP, badge and certificate.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
     const pre = state?.assessments?.[day]?.pre;
-    if (!pre?.passed) addGeneratedNotification({ kind: "Assessment reminder", title: "Module " + (day + 1) + " pre-assessment is pending", message: "Take the pre-assessment during the daily learning window, then continue the lesson.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
+    if (!pre?.passed) addOnce({ kind: "Assessment reminder", title: "Module " + (day + 1) + " pre-assessment is pending", message: "Take the pre-assessment during the daily learning window, then continue the lesson.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
     const post = state?.assessments?.[day]?.post;
-    if (!post?.passed) addGeneratedNotification({ kind: "Assessment reminder", title: "Module " + (day + 1) + " post-assessment is pending", message: "Finish the lesson and post-assessment to complete today’s checklist.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
+    if (!post?.passed) addOnce({ kind: "Assessment reminder", title: "Module " + (day + 1) + " post-assessment is pending", message: "Finish the lesson and post-assessment to complete today’s checklist.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
   } else {
     const final = state?.finalAssessment;
-    if (!final?.passed) addGeneratedNotification({ kind: "Certificate reminder", title: "Your course certificate is one step away", message: "Complete the final assessment to unlock and download your course certificate.", day: 4, referenceTitle: DAILY_REFERENCE_LINKS[4].title, referenceUrl: DAILY_REFERENCE_LINKS[4].url });
+    if (!final?.passed) addOnce({ kind: "Certificate reminder", title: "Your course certificate is one step away", message: "Complete the final assessment to unlock and download your course certificate.", day: 4, referenceTitle: DAILY_REFERENCE_LINKS[4].title, referenceUrl: DAILY_REFERENCE_LINKS[4].url });
   }
   const badgeModule = (state?.dayBadges || []).find(i => !(state?.badgeDownloads || []).includes(i));
-  if (badgeModule !== undefined) addGeneratedNotification({ kind: "Badge reminder", title: "Download your Module " + (badgeModule + 1) + " badge", message: "Your daily badge is ready in the Certificate area. Download it as PNG or PDF.", day: badgeDay, referenceTitle: DAILY_REFERENCE_LINKS[badgeDay].title, referenceUrl: DAILY_REFERENCE_LINKS[badgeDay].url });
+  if (badgeModule !== undefined) addOnce({ kind: "Badge reminder", title: "Download your Module " + (badgeModule + 1) + " badge", message: "Your daily badge is ready in the Certificate area. Download it as PNG or PDF.", day: badgeModule, referenceTitle: DAILY_REFERENCE_LINKS[badgeModule].title, referenceUrl: DAILY_REFERENCE_LINKS[badgeModule].url });
   const certificateModule = (state?.dayBadges || []).find(i => !(state?.certificateDownloads || []).includes(i));
-  if (certificateModule !== undefined) addGeneratedNotification({ kind: "Certificate reminder", title: "Download your Module " + (certificateModule + 1) + " certificate", message: "Your daily certificate is ready. Download it as PNG or PDF and save it with your badge.", day: certificateDay, referenceTitle: DAILY_REFERENCE_LINKS[certificateDay].title, referenceUrl: DAILY_REFERENCE_LINKS[certificateDay].url });
+  if (certificateModule !== undefined) addOnce({ kind: "Certificate reminder", title: "Download your Module " + (certificateModule + 1) + " certificate", message: "Your daily certificate is ready. Download it as PNG or PDF and save it with your badge.", day: certificateModule, referenceTitle: DAILY_REFERENCE_LINKS[certificateModule].title, referenceUrl: DAILY_REFERENCE_LINKS[certificateModule].url });
   const hasCourseCert = (state?.done || []).length === 5 && state?.finalAssessment?.passed;
-  if (hasCourseCert && !(state?.certificateDownloads || []).includes("course")) addGeneratedNotification({ kind: "Certificate reminder", title: "Download your course certificate", message: "Your course certificate is ready. Download it as PNG or PDF and share your achievement.", day: 4, referenceTitle: DAILY_REFERENCE_LINKS[4].title, referenceUrl: DAILY_REFERENCE_LINKS[4].url });
-  addGeneratedNotification({ kind: "Thank you", title: "Thank you for learning with us today", message: "We appreciate your effort. Keep your notes, badges and assessment feedback close as you move through the five-module sprint.", day: day === undefined ? 4 : day, referenceTitle: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].title, referenceUrl: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].url });
+  if (hasCourseCert && !(state?.certificateDownloads || []).includes("course")) addOnce({ kind: "Certificate reminder", title: "Download your course certificate", message: "Your course certificate is ready. Download it as PNG or PDF and share your achievement.", day: 4, referenceTitle: DAILY_REFERENCE_LINKS[4].title, referenceUrl: DAILY_REFERENCE_LINKS[4].url });
+  addOnce({ kind: "Thank you", title: "Thank you for learning with us today", message: "We appreciate your effort. Keep your notes, badges and assessment feedback close as you move through the five-module sprint.", day: day === undefined ? 4 : day, referenceTitle: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].title, referenceUrl: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].url });
 }
 window.addEventListener("course:notification", event => {
   const item = event.detail || {};
@@ -430,7 +486,11 @@ function renderNotificationsPanel() {
   if (!root) return;
   const items = [...myNotifications, ...generatedNotifications].sort((a, b) => (dateValue(b.createdAt)?.getTime() || 0) - (dateValue(a.createdAt)?.getTime() || 0));
   const cards = items.map(item => `<article class="firebase-notification"><div class="firebase-notification-head"><div><span class="eyebrow" style="color:#5368c9">${escapeHTML(String(item.kind || "Course notification").toUpperCase())}</span><h3>${escapeHTML(item.title || "Course notification")}</h3></div><time>${escapeHTML(formatDate(item.createdAt))}</time></div><p>${escapeHTML(item.message || "")}</p>${notificationLink(item)}</article>`).join("");
-  root.innerHTML = `<header class="firebase-notifications-head"><div><span class="eyebrow" style="color:#5368c9">MY NOTIFICATIONS &amp; ACTIONS</span><h1 id="firebaseNotificationsTitle">My Notifications and Actions Section</h1><p>Daily welcome, learning reminders, assessment scores, downloads, and course references.</p></div><span class="firebase-live-indicator">${currentUser ? "DAILY REMINDERS ACTIVE" : "SIGN IN TO SYNC"}</span></header><div class="firebase-notification-list">${cards || `<section class="panel"><p>${currentUser ? "No notifications yet. New messages and actions will appear here." : "Sign in with Google to receive course announcements and reminders."}</p></section>`}</div>`;
+  const emptyState = currentUser
+    ? '<section class="panel"><p>No notifications yet. New messages and daily actions will appear here and sync with your Google account.</p></section>'
+    : '<section class="panel"><p>This profile is saved on this browser, so course reminders are not linked to an account yet. Connect Google to carry your notifications and progress across devices.</p><button class="action secondary" id="notificationsGoogleSignIn" type="button">Sign in with Google to sync notifications across devices</button></section>';
+  root.innerHTML = `<header class="firebase-notifications-head"><div><span class="eyebrow" style="color:#5368c9">MY NOTIFICATIONS &amp; ACTIONS</span><h1 id="firebaseNotificationsTitle">My Notifications and Actions Section</h1><p>Daily welcome, learning reminders, assessment scores, downloads, and course references.</p></div><span class="firebase-live-indicator">${currentUser ? "DAILY REMINDERS ACTIVE" : "ACCOUNT SYNC NEEDED"}</span></header><div class="firebase-notification-list">${cards || emptyState}</div>`;
+  document.getElementById("notificationsGoogleSignIn")?.addEventListener("click", () => window.firebaseOpenGoogleSignIn?.());
 }
 
 function dateValue(value) {
@@ -683,6 +743,7 @@ function mergeLearnerProgress(localState, cloudState) {
   result._firebaseLocalUpdatedAt = Math.max(localAt, cloudAt);
   return result;
 }
+window.firebaseMergeLearnerProgress = mergeLearnerProgress;
 function applyLearnerProgress(progress) {
   const active = window.getLearnerStateForFirebase?.();
   if (!active || !progress) return;
@@ -1757,11 +1818,13 @@ installPortalControls();
 window.firebaseSetCloudStatus = (message, error = false) => {
   const status = document.getElementById("firebaseLoginStatus");
   const cloudStatus = document.getElementById("firebaseCloudStatus");
+  const connect = document.getElementById("firebaseConnectGoogle");
   if (status) status.textContent = message;
   if (cloudStatus) {
-    cloudStatus.textContent = message;
-    cloudStatus.style.color = error ? "#a1362c" : "";
+    cloudStatus.textContent = currentUser ? message : "Not synced · device only";
+    cloudStatus.style.color = currentUser && error ? "#a1362c" : "";
   }
+  if (connect) connect.hidden = !!currentUser;
 };
 window.firebaseQueueProgress = queueProgress;
 window.firebaseSetAdminAccess = setAdminAccess;
@@ -1964,7 +2027,9 @@ try {
       generatedNotifications = [];
       updateNotificationBadge();
       setAdminAccess(false);
+      window.firebaseSetCloudStatus?.("Guest profile · device only");
       if (previous) window.deactivateFirebaseLearner?.(previous.uid);
+      if (!document.getElementById("firebaseNotificationsPanel")?.hidden) renderNotificationsPanel();
       return;
     }
     try {
