@@ -108,3 +108,22 @@ test("admin identity and local profile appear before token refresh", () => {
   assert.ok(localActivation > fastRole && localActivation < tokenRefresh);
   assert.ok(source.indexOf("auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid", tokenRefresh) > tokenRefresh);
 });
+
+test("Google sign-in does not wait for Firestore initialization", () => {
+  const start = source.indexOf("window.firebaseSignInGoogle = async () => {");
+  assert.notEqual(start, -1);
+  const end = source.indexOf("\n  };", start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /if \(!auth\)/);
+  assert.doesNotMatch(handler, /cloudReady/);
+  assert.match(source, /const firestoreReady = import\([\s\S]*?firebase-firestore\.js[\s\S]*?\)\.then/);
+  const authCallback = source.indexOf("authSdk.onAuthStateChanged(auth, async user => {");
+  const localActivation = source.indexOf("window.activateFirebaseLearner?.(user, isAdmin);", authCallback);
+  const waitForCloud = source.indexOf("const cloudAvailable = await firestoreReady;", authCallback);
+  assert.ok(localActivation > authCallback && localActivation < waitForCloud);
+});
+
+test("a stalled Firebase auth startup gives learners actionable feedback", () => {
+  assert.match(source, /Google sign-in is taking longer than expected/);
+  assert.match(source, /clearTimeout\(authStartupTimer\)/);
+});
