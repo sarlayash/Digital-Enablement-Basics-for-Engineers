@@ -1515,7 +1515,12 @@ function openAdminLearnerDetail(uid) {
 }
 
 function startAdminListener() {
-  if (!window.firebaseIsAdmin || adminUnsubscribes.length || !db) return;
+  if (!window.firebaseIsAdmin || adminUnsubscribes.length) return;
+  if (!db) {
+    const root = document.getElementById("firebaseAdminDashboard");
+    if (root) root.innerHTML = '<section class="panel"><h2>Connecting to learner data…</h2><p>Sign-in is complete. The live admin dashboard will appear as soon as the secure course data service connects.</p></section>';
+    return;
+  }
   const onUsersError = error => {
     adminUnsubscribes.forEach(unsubscribe => unsubscribe());
     adminUnsubscribes = [];
