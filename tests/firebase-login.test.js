@@ -95,7 +95,7 @@ test("cold sign-in startup shows progress and preloads auth dependencies", () =>
   assert.match(source, /Google sign-in is ready/);
   assert.match(index, /rel="preconnect" href="https:\/\/identitytoolkit\.googleapis\.com"/);
   assert.match(index, /rel="modulepreload" href="https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-auth\.js"/);
-  assert.match(index, /firebase-portal\.js\?v=google-login-fast-20261201/);
+  assert.match(index, /firebase-portal\.js\?v=auth-split-20261130/);
 });
 
 test("admin identity and local profile appear before token refresh", () => {
@@ -107,4 +107,38 @@ test("admin identity and local profile appear before token refresh", () => {
   assert.ok(fastRole > start && fastRole < tokenRefresh);
   assert.ok(localActivation > fastRole && localActivation < tokenRefresh);
   assert.ok(source.indexOf("auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid", tokenRefresh) > tokenRefresh);
+});
+
+test("Google sign-in does not wait for Firestore initialization", () => {
+  const start = source.indexOf("window.firebaseSignInGoogle = async () => {");
+  assert.notEqual(start, -1);
+  const end = source.indexOf("\n  };", start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /if \(!auth\)/);
+  assert.doesNotMatch(handler, /cloudReady/);
+  assert.match(source, /const firestoreReady = import\([\s\S]*?firebase-firestore\.js[\s\S]*?\)\.then/);
+  const authCallback = source.indexOf("authSdk.onAuthStateChanged(auth, async user => {");
+  const localActivation = source.indexOf("window.activateFirebaseLearner?.(user, isAdmin);", authCallback);
+  const waitForCloud = source.indexOf("const cloudAvailable = await firestoreReady;", authCallback);
+  assert.ok(localActivation > authCallback && localActivation < waitForCloud);
+});
+
+test("a stalled Firebase auth startup gives learners actionable feedback", () => {
+  assert.match(source, /Google sign-in is taking longer than expected/);
+  assert.match(source, /clearTimeout\(authStartupTimer\)/);
+});
+
+test("authentication initializes before the Firestore SDK", () => {
+  const start = source.indexOf("const [{ initializeApp }, authSdk] = await Promise.all([");
+  assert.notEqual(start, -1);
+  const end = source.indexOf("const app = initializeApp(FIREBASE_CONFIG);", start);
+  const authStartup = source.slice(start, end);
+  assert.match(authStartup, /firebase-auth\.js/);
+  assert.doesNotMatch(authStartup, /firebase-firestore\.js/);
+  assert.match(source, /const firestoreReady = import\(/);
+});
+
+test("admin dashboard shows a connecting state while course data loads", () => {
+  assert.match(source, /Connecting to learner data/);
+  assert.match(source, /The live admin dashboard will appear/);
 });
