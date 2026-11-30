@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "engineer-field-guide-pwa-v47";
+const CACHE_NAME = "engineer-field-guide-pwa-v48";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -15,7 +15,7 @@ const APP_FILES = [
   "./assets/day3-ai-submissions.js?v=module-flow-20261130",
   "./assets/enterprise-polish.css?v=module-feedback-20261130",
   "./assets/firebase-bridge.js?v=cloud-sync-20261128",
-  "./assets/firebase-portal.js?v=dashboard-sync-20261130",
+  "./assets/firebase-portal.js?v=google-login-fast-20261201",
   "./assets/cloud-hero.png",
   "./assets/security-hero.png",
   "./assets/ai-hero.png",

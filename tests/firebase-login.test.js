@@ -89,3 +89,22 @@ test("course admin resolution accepts verified owner email and Firebase admin cl
   assert.equal(isCourseAdmin({ email_verified: false }, { email: "kapilnarula27july@gmail.com", emailVerified: false }), false);
   assert.equal(isCourseAdmin({ email_verified: true, email: "other@example.com" }, {}), false);
 });
+test("cold sign-in startup shows progress and preloads auth dependencies", () => {
+  const index = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.match(source, /Connecting securely to Google sign-in/);
+  assert.match(source, /Google sign-in is ready/);
+  assert.match(index, /rel="preconnect" href="https:\/\/identitytoolkit\.googleapis\.com"/);
+  assert.match(index, /rel="modulepreload" href="https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-auth\.js"/);
+  assert.match(index, /firebase-portal\.js\?v=google-login-fast-20261201/);
+});
+
+test("admin identity and local profile appear before token refresh", () => {
+  const start = source.indexOf("authSdk.onAuthStateChanged(auth, async user => {");
+  assert.notEqual(start, -1);
+  const fastRole = source.indexOf("let isAdmin = isCourseAdmin({}, user);", start);
+  const localActivation = source.indexOf("window.activateFirebaseLearner?.(user, isAdmin);", start);
+  const tokenRefresh = source.indexOf("await authSdk.getIdTokenResult(user);", start);
+  assert.ok(fastRole > start && fastRole < tokenRefresh);
+  assert.ok(localActivation > fastRole && localActivation < tokenRefresh);
+  assert.ok(source.indexOf("auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid", tokenRefresh) > tokenRefresh);
+});
