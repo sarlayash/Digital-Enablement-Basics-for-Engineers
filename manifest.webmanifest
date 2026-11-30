@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Digital Enablement Basics for Engineers",
   "short_name": "Engineer Field Guide",
-  "description": "Five-day engineering learning portal with notes, simulators, assessments and certificates.",
+  "description": "Five-module engineering learning portal with notes, simulators, assessments and certificates.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

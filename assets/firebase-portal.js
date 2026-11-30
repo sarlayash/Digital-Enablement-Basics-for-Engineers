@@ -21,7 +21,7 @@ let adminFeedback = [];
 let adminAttendance = [];
 let adminExerciseSubmissions = [];
 let adminAllDayRecords = [];
-let adminAnalyticsDay = "all";
+let adminAnalyticsModule = "all";
 let adminAnalyticsRange = "30";
 let adminSearchTerm = "";
 let adminAnalyticsReady = { users: false, days: false, feedback: false, attendance: false };
@@ -49,8 +49,8 @@ let myExerciseSubmissions = [];
 let myExerciseSubmissionsUnsubscribe = null;
 let myFeedbackServerReady = false;
 let myAttendanceServerReady = false;
-let leaderboardEntriesByDay = Array.from({ length: 5 }, () => []);
-let activeLeaderboardDay = 0;
+let leaderboardEntriesByModule = Array.from({ length: 5 }, () => []);
+let activeLeaderboardModule = 0;
 let leaderboardUnsubscribe = null;
 let generatedNotifications = [];
 let myFeedbackUnsubscribe = null;
@@ -241,8 +241,8 @@ function installPortalControls() {
   document.getElementById("navCert")?.addEventListener("click", () => { hideWorkspacePanels(); });
   const oldShowHome = window.showHome;
   if (oldShowHome) window.showHome = function () { hideWorkspacePanels(); oldShowHome(); };
-  const oldOpenDay = window.openDay;
-  if (oldOpenDay) window.openDay = function (...args) { hideWorkspacePanels(); oldOpenDay(...args); };
+  const oldOpenModule = window.openDay;
+  if (oldOpenDay) window.openModule = function (...args) { hideWorkspacePanels(); oldOpenDay(...args); };
 }
 
 function loginMessage(message, isError = false) {
@@ -365,26 +365,26 @@ function addDailyLearnerNotifications(user, state) {
   if (!user || window.firebaseIsAdmin) return;
   const today = localSessionDate(), key = "fieldGuideDailyWelcome:" + user.uid;
   try { if (localStorage.getItem(key) === today) return; localStorage.setItem(key, today); } catch (_) {}
-  addGeneratedNotification({ kind: "Welcome", title: "Welcome back to your learning day", message: "Welcome back, " + String(state?.profile?.fullName || state?.name || user.displayName || "Learner") + ". Your five-day engineering journey is ready.", day: 0, referenceTitle: DAILY_REFERENCE_LINKS[0].title, referenceUrl: DAILY_REFERENCE_LINKS[0].url });
+  addGeneratedNotification({ kind: "Welcome", title: "Welcome back to your learning module", message: "Welcome back, " + String(state?.profile?.fullName || state?.name || user.displayName || "Learner") + ". Your five-module engineering journey is ready.", day: 0, referenceTitle: DAILY_REFERENCE_LINKS[0].title, referenceUrl: DAILY_REFERENCE_LINKS[0].url });
   const day = Array.from({ length: 5 }, (_, i) => i).find(i => !state?.dayAwards?.[i]);
   if (day !== undefined) {
     const daily = makeDaySummary(state || {}, day);
-    addGeneratedNotification({ kind: "Reminder", title: "Continue Day " + (day + 1) + " · " + daily.completedSections + " of 8 sections", message: "Complete the remaining learning sections today to earn your XP, badge and certificate.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
+    addGeneratedNotification({ kind: "Reminder", title: "Continue Module " + (day + 1) + " · " + daily.completedSections + " of 9 sections", message: "Complete the remaining learning sections today to earn your XP, badge and certificate.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
     const pre = state?.assessments?.[day]?.pre;
-    if (!pre?.passed) addGeneratedNotification({ kind: "Assessment reminder", title: "Day " + (day + 1) + " pre-assessment is pending", message: "Take the pre-assessment during the daily learning window, then continue the lesson.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
+    if (!pre?.passed) addGeneratedNotification({ kind: "Assessment reminder", title: "Module " + (day + 1) + " pre-assessment is pending", message: "Take the pre-assessment during the daily learning window, then continue the lesson.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
     const post = state?.assessments?.[day]?.post;
-    if (!post?.passed) addGeneratedNotification({ kind: "Assessment reminder", title: "Day " + (day + 1) + " post-assessment is pending", message: "Finish the lesson and post-assessment to complete today’s checklist.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
+    if (!post?.passed) addGeneratedNotification({ kind: "Assessment reminder", title: "Module " + (day + 1) + " post-assessment is pending", message: "Finish the lesson and post-assessment to complete today’s checklist.", day, referenceTitle: DAILY_REFERENCE_LINKS[day].title, referenceUrl: DAILY_REFERENCE_LINKS[day].url });
   } else {
     const final = state?.finalAssessment;
     if (!final?.passed) addGeneratedNotification({ kind: "Certificate reminder", title: "Your course certificate is one step away", message: "Complete the final assessment to unlock and download your course certificate.", day: 4, referenceTitle: DAILY_REFERENCE_LINKS[4].title, referenceUrl: DAILY_REFERENCE_LINKS[4].url });
   }
-  const badgeDay = (state?.dayBadges || []).find(i => !(state?.badgeDownloads || []).includes(i));
-  if (badgeDay !== undefined) addGeneratedNotification({ kind: "Badge reminder", title: "Download your Day " + (badgeDay + 1) + " badge", message: "Your daily badge is ready in the Certificate area. Download it as PNG or PDF.", day: badgeDay, referenceTitle: DAILY_REFERENCE_LINKS[badgeDay].title, referenceUrl: DAILY_REFERENCE_LINKS[badgeDay].url });
-  const certificateDay = (state?.dayBadges || []).find(i => !(state?.certificateDownloads || []).includes(i));
-  if (certificateDay !== undefined) addGeneratedNotification({ kind: "Certificate reminder", title: "Download your Day " + (certificateDay + 1) + " certificate", message: "Your daily certificate is ready. Download it as PNG or PDF and save it with your badge.", day: certificateDay, referenceTitle: DAILY_REFERENCE_LINKS[certificateDay].title, referenceUrl: DAILY_REFERENCE_LINKS[certificateDay].url });
+  const badgeModule = (state?.dayBadges || []).find(i => !(state?.badgeDownloads || []).includes(i));
+  if (badgeModule !== undefined) addGeneratedNotification({ kind: "Badge reminder", title: "Download your Module " + (badgeModule + 1) + " badge", message: "Your daily badge is ready in the Certificate area. Download it as PNG or PDF.", day: badgeDay, referenceTitle: DAILY_REFERENCE_LINKS[badgeDay].title, referenceUrl: DAILY_REFERENCE_LINKS[badgeDay].url });
+  const certificateModule = (state?.dayBadges || []).find(i => !(state?.certificateDownloads || []).includes(i));
+  if (certificateModule !== undefined) addGeneratedNotification({ kind: "Certificate reminder", title: "Download your Module " + (certificateModule + 1) + " certificate", message: "Your daily certificate is ready. Download it as PNG or PDF and save it with your badge.", day: certificateDay, referenceTitle: DAILY_REFERENCE_LINKS[certificateDay].title, referenceUrl: DAILY_REFERENCE_LINKS[certificateDay].url });
   const hasCourseCert = (state?.done || []).length === 5 && state?.finalAssessment?.passed;
   if (hasCourseCert && !(state?.certificateDownloads || []).includes("course")) addGeneratedNotification({ kind: "Certificate reminder", title: "Download your course certificate", message: "Your course certificate is ready. Download it as PNG or PDF and share your achievement.", day: 4, referenceTitle: DAILY_REFERENCE_LINKS[4].title, referenceUrl: DAILY_REFERENCE_LINKS[4].url });
-  addGeneratedNotification({ kind: "Thank you", title: "Thank you for learning with us today", message: "We appreciate your effort. Keep your notes, badges and assessment feedback close as you move through the five-day sprint.", day: day === undefined ? 4 : day, referenceTitle: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].title, referenceUrl: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].url });
+  addGeneratedNotification({ kind: "Thank you", title: "Thank you for learning with us today", message: "We appreciate your effort. Keep your notes, badges and assessment feedback close as you move through the five-module sprint.", day: day === undefined ? 4 : day, referenceTitle: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].title, referenceUrl: DAILY_REFERENCE_LINKS[day === undefined ? 4 : day].url });
 }
 window.addEventListener("course:notification", event => {
   const item = event.detail || {};
@@ -400,7 +400,7 @@ function updateNotificationBadge() {
 }
 function notificationLink(item) {
   const day = Number(item.day);
-  const open = Number.isInteger(day) && day >= 0 && day < 5 ? `<button class="action secondary notification-open-day" type="button" onclick="showHome();openDay(${day})">Open Day ${day + 1}</button>` : "";
+  const open = Number.isInteger(day) && day >= 0 && day < 5 ? `<button class="action secondary notification-open-day" type="button" onclick="showHome();openDay(${day})">Open Module ${day + 1}</button>` : "";
   let reference = "";
   try {
     const url = new URL(item.referenceUrl || "");
@@ -433,13 +433,13 @@ function latestAttempt(state) {
   Object.entries(state?.assessments || {}).forEach(([day, phases]) => {
     ["pre", "post"].forEach(name => {
       const phase = phases?.[name];
-      (phase?.attempts || []).forEach(attempt => add(attempt.at, `Day ${Number(day) + 1} ${name}`));
-      if (phase?.active?.started) add(phase.active.started, `Day ${Number(day) + 1} ${name} in progress`);
+      (phase?.attempts || []).forEach(attempt => add(attempt.at, `Module ${Number(day) + 1} ${name}`));
+      if (phase?.active?.started) add(phase.active.started, `Module ${Number(day) + 1} ${name} in progress`);
     });
   });
   Object.entries(state?.mockTests || {}).forEach(([day, test]) => {
-    (test?.attempts || []).forEach(attempt => add(attempt.at, `Day ${Number(day) + 1} mock`));
-    if (test?.active?.startedAt) add(test.active.startedAt, `Day ${Number(day) + 1} mock in progress`);
+    (test?.attempts || []).forEach(attempt => add(attempt.at, `Module ${Number(day) + 1} mock`));
+    if (test?.active?.startedAt) add(test.active.startedAt, `Module ${Number(day) + 1} mock in progress`);
   });
   const final = state?.finalAssessment;
   (final?.attempts || []).forEach(attempt => add(attempt.at, "Final assessment"));
@@ -463,6 +463,8 @@ function makeSummary(user, state, login = false) {
   days.forEach(day => {
     const sections = state?.dailySections?.[day] || {};
     sectionsCompleted += ["topics", "simulator", "notes", "placement", "assignment"].filter(key => !!sections[key]).length;
+    const feedback = myFeedback["day-" + (day + 1)];
+    if (feedback && Number(feedback.contentRating) >= 1 && Number(feedback.contentRating) <= 5 && Number(feedback.deliveryRating) >= 1 && Number(feedback.deliveryRating) <= 5) sectionsCompleted++;
     const phases = state?.assessments?.[day] || {};
     ["pre", "post"].forEach(name => {
       const item = phases[name];
@@ -508,8 +510,8 @@ function makeSummary(user, state, login = false) {
     xp: Math.max(0, Math.floor(Number(state?.xp) || 0), Number(legacy.xp) || 0),
     completedDays: mergedCompletedDays,
     badges: Array.from(new Set((state?.dayBadges || []).concat(legacy.badges || []).map(Number))).filter(day => Number.isInteger(day) && day >= 0 && day < 5),
-    sectionsCompleted: Math.min(40, sectionsCompleted),
-    sectionsTotal: 40,
+    sectionsCompleted: Math.min(45, sectionsCompleted),
+    sectionsTotal: 45,
     assessmentPasses,
     assessmentAttempts,
     mockTestsPassed,
@@ -524,15 +526,15 @@ function makeSummary(user, state, login = false) {
 }
 
 function makeDaySummary(state, day) {
-  const phases=state?.assessments?.[day]||{},section=state?.dailySections?.[day]||{},pre=phases.pre||{},post=phases.post||{},mock=state?.mockTests?.[day]||{},final=day===4?(state?.finalAssessment||{}):{},wheelQuestions=Math.min(25,(state?.wheel?.[day]?.seen||[]).length);
+  const phases=state?.assessments?.[day]||{},section=state?.dailySections?.[day]||{},pre=phases.pre||{},post=phases.post||{},mock=state?.mockTests?.[day]||{},final=day===4?(state?.finalAssessment||{}):{},wheelQuestions=Math.min(25,(state?.wheel?.[day]?.seen||[]).length),feedback=myFeedback["day-"+(day+1)],feedbackComplete=!!feedback&&Number(feedback.contentRating)>=1&&Number(feedback.contentRating)<=5&&Number(feedback.deliveryRating)>=1&&Number(feedback.deliveryRating)<=5;
   const legacy=state?._legacyDayRecords?.[day+1]||{};
-  const completedSections=Math.max(["topics","simulator","notes","placement","assignment"].filter(key=>!!section[key]).length+(pre.passed?1:0)+(post.passed?1:0)+(wheelQuestions>=25?1:0),Number(legacy.completedSections)||0);
+  const completedSections=Math.max(["topics","simulator","notes","placement","assignment"].filter(key=>!!section[key]).length+(pre.passed?1:0)+(post.passed?1:0)+(wheelQuestions>=25?1:0)+(feedbackComplete?1:0),Number(legacy.completedSections)||0);
   const best=item=>(item?.attempts||[]).reduce((score,attempt)=>Math.max(score,Number(attempt.score)||0),0);
   const scores=item=>(item?.attempts||[]).map(x=>({score:Number(x.score)||0,passed:!!x.passed,at:x.at||null,answered:Number(x.answered)||0}));
   const mergeScores=(current,old)=>mergeLearnerProgress({values:current},{values:Array.isArray(old)?old:[]}).values||[];
   const preScores=mergeScores(scores(pre),legacy.preScores),postScores=mergeScores(scores(post),legacy.postScores),mockScores=mergeScores(scores(mock),legacy.mockScores),finalScores=mergeScores(scores(final),legacy.finalScores);
   return {
-    day:day+1,completedSections,sectionsTotal:8,
+    day:day+1,completedSections,sectionsTotal:9,
     preAttempts:Math.max((pre.attempts||[]).length+(pre.active?1:0),Number(legacy.preAttempts)||0),
     prePassed:!!pre.passed||!!legacy.prePassed,preBest:Math.max(best(pre),Number(legacy.preBest)||0),preScores,
     postAttempts:Math.max((post.attempts||[]).length+(post.active?1:0),Number(legacy.postAttempts)||0),
@@ -566,7 +568,7 @@ function makePublicLeaderboardEntry(user, state) {
   return { displayName, dailyXp };
 }
 function renderDailyLeaderboard(day = activeLeaderboardDay) {
-  activeLeaderboardDay = Math.max(0, Math.min(4, Number(day) || 0));
+  activeLeaderboardModule = Math.max(0, Math.min(4, Number(day) || 0));
   const root = document.getElementById("dailyLeaderboardRows");
   const status = document.getElementById("dailyLeaderboardStatus");
   if (!root || !status) return;
@@ -876,12 +878,12 @@ const COURSE_EMAIL_TEMPLATES = Object.freeze({
   welcome: {
     kind: "Welcome",
     subject: "Welcome to Digital Enablement Basics for Engineers | Phase 2",
-    text: "Hello {{learner_name}},\n\nWelcome to Phase 2 of Digital Enablement Basics for Engineers. We are glad to have you with us.\n\nOver five learning days, you will explore cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications. The portal is open daily from 8:00 AM to 11:00 PM IST. Complete the eight activities for each day to earn XP and your daily badge; completing all five days unlocks your course certificate.\n\nStart or continue your learning here:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "Hello {{learner_name}},\n\nWelcome to Phase 2 of Digital Enablement Basics for Engineers. We are glad to have you with us.\n\nOver five learning modules, you will explore cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications. The portal is open daily from 8:00 AM to 8:00 PM IST. Complete the nine activities for each day to earn XP and your daily badge; completing all five modules unlocks your course certificate.\n\nStart or continue your learning here:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   },
   completion: {
     kind: "Completion",
     subject: "Congratulations, {{learner_name}} — You completed Phase 2",
-    text: "Hello {{learner_name}},\n\nCongratulations on completing the five-day Digital Enablement Basics for Engineers programme. Your commitment to learning across cloud, security, AI, connected technologies, and future engineering applications is appreciated.\n\nYour course record shows {{completed_days}} of 5 days completed and {{xp}} XP earned. Your certificate is ready in the learner portal. Sign in, open Certificate, and choose Print / Save certificate to download or save it as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nWell done, and best wishes for applying these skills in your engineering work.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "Hello {{learner_name}},\n\nCongratulations on completing the five-module Digital Enablement Basics for Engineers programme. Your commitment to learning across cloud, security, AI, connected technologies, and future engineering applications is appreciated.\n\nYour course record shows {{completed_days}} of 5 modules completed and {{xp}} XP earned. Your certificate is ready in the learner portal. Sign in, open Certificate, and choose Print / Save certificate to download or save it as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nWell done, and best wishes for applying these skills in your engineering work.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   },
   appreciation: {
     kind: "Appreciation",
@@ -891,12 +893,12 @@ const COURSE_EMAIL_TEMPLATES = Object.freeze({
   certificate: {
     kind: "Certificate",
     subject: "Your Digital Enablement certificate is ready, {{learner_name}}",
-    text: "Hello {{learner_name}},\n\nCongratulations on completing the programme. Your Digital Enablement Basics for Engineers certificate is ready in the learner portal.\n\nYour course record shows {{completed_days}} of 5 days completed and {{xp}} XP earned. Sign in to the portal, open Certificate, and choose Print / Save certificate to download or save your certificate as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nCongratulations on your achievement.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "Hello {{learner_name}},\n\nCongratulations on completing the programme. Your Digital Enablement Basics for Engineers certificate is ready in the learner portal.\n\nYour course record shows {{completed_days}} of 5 modules completed and {{xp}} XP earned. Sign in to the portal, open Certificate, and choose Print / Save certificate to download or save your certificate as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nCongratulations on your achievement.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   },
   lor: {
     kind: "Letter of recommendation",
     subject: "Letter of recommendation draft for {{learner_name}}",
-    text: "To the Selection Committee,\n\nI am writing in support of {{learner_name}}'s application for [opportunity or programme]. I mentored {{learner_name}} in Digital Enablement Basics for Engineers, Phase 2.\n\nCourse records confirm {{completed_days}} of 5 learning days completed and {{xp}} XP earned. The programme introduces cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications.\n\n[Add a specific example you personally observed, such as a project contribution, problem-solving approach, collaboration, initiative, or learning growth.]\n\nBased on my direct experience, [add a factual assessment of strengths relevant to the opportunity]. Please contact me if further information would be useful.\n\nSincerely,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "To the Selection Committee,\n\nI am writing in support of {{learner_name}}'s application for [opportunity or programme]. I mentored {{learner_name}} in Digital Enablement Basics for Engineers, Phase 2.\n\nCourse records confirm {{completed_days}} of 5 learning modules completed and {{xp}} XP earned. The programme introduces cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications.\n\n[Add a specific example you personally observed, such as a project contribution, problem-solving approach, collaboration, initiative, or learning growth.]\n\nBased on my direct experience, [add a factual assessment of strengths relevant to the opportunity]. Please contact me if further information would be useful.\n\nSincerely,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   }
 });
 
@@ -956,7 +958,7 @@ function collectAdminScoreAttempts(records, selectedDay, start) {
   const output = [];
   records.forEach(record => {
     const day = Number(record.day) || 0;
-    if (selectedDay && day !== selectedDay) return;
+    if (selectedModule && day !== selectedDay) return;
     phases.forEach(phase => {
       const scoreKey = phase.key + "Scores";
       let attempts = Array.isArray(record[scoreKey]) ? record[scoreKey] : [];
@@ -974,7 +976,7 @@ function collectAdminScoreAttempts(records, selectedDay, start) {
   return output;
 }
 function renderAdminScoreSvg(scores, selectedDay) {
-  const days = selectedDay ? [selectedDay] : [1, 2, 3, 4, 5];
+  const days = selectedModule ? [selectedDay] : [1, 2, 3, 4, 5];
   const phases = [
     { key: "pre", label: "Pre", color: "#526fe4" },
     { key: "post", label: "Post", color: "#1ca58b" },
@@ -1000,9 +1002,9 @@ function renderAdminScoreSvg(scores, selectedDay) {
       const barH = Math.max(2, average / 100 * plotH);
       const x = startX + phaseIndex * (barW + 5);
       const y = top + plotH - barH;
-      bars += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + barH + '" rx="4" fill="' + phase.color + '" opacity=".92"><title>Day ' + day + ' ' + phase.label + ': ' + average.toFixed(0) + '% average · ' + values.length + ' attempts</title></rect>';
+      bars += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + barH + '" rx="4" fill="' + phase.color + '" opacity=".92"><title>Module ' + day + ' ' + phase.label + ': ' + average.toFixed(0) + '% average · ' + values.length + ' attempts</title></rect>';
     });
-    bars += '<text x="' + (groupStart + groupW / 2) + '" y="' + (top + plotH + 20) + '" text-anchor="middle" fill="#596780" font-size="10">Day ' + day + '</text>';
+    bars += '<text x="' + (groupStart + groupW / 2) + '" y="' + (top + plotH + 20) + '" text-anchor="middle" fill="#596780" font-size="10">Module ' + day + '</text>';
   });
   return '<svg class="firebase-chart-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Average pre, post, mock, and final assessment score percentages by day"><title>Assessment score trend by course day</title>' + grid + bars + '</svg>';
 }
@@ -1071,11 +1073,11 @@ function renderAdminDonut(title, subtitle, values, labels, colors, centerValue, 
   return '<article class="firebase-chart-card firebase-chart-card--donut"><header class="firebase-chart-title"><div><h3>' + title + '</h3><p>' + subtitle + '</p></div></header><div class="firebase-donut-layout"><div class="firebase-donut" style="background:conic-gradient(' + segments.join(",") + ')" role="img" aria-label="' + title + '"><div class="firebase-donut-center"><b>' + centerValue + '</b><small>' + centerLabel + '</small></div></div><div class="firebase-donut-legend">' + legend + '</div></div></article>';
 }
 function buildAdminAnalytics(selectedDayValue, range) {
-  const selectedDay = selectedDayValue === "all" ? null : Number(selectedDayValue);
+  const selectedModule = selectedDayValue === "all" ? null : Number(selectedDayValue);
   const start = adminAnalyticsStart(range);
-  const dayRecords = adminAllDayRecords.filter(record => !selectedDay || Number(record.day) === selectedDay);
-  const attendance = adminAttendance.filter(record => (!selectedDay || Number(record.day) === selectedDay) && adminAnalyticsInRange(record, "punchedInAt", start));
-  const feedback = adminFeedback.filter(record => (!selectedDay || Number(record.day) === selectedDay) && adminAnalyticsInRange(record, "submittedAt", start));
+  const dayRecords = adminAllDayRecords.filter(record => !selectedModule || Number(record.day) === selectedDay);
+  const attendance = adminAttendance.filter(record => (!selectedModule || Number(record.day) === selectedDay) && adminAnalyticsInRange(record, "punchedInAt", start));
+  const feedback = adminFeedback.filter(record => (!selectedModule || Number(record.day) === selectedDay) && adminAnalyticsInRange(record, "submittedAt", start));
   const signIns = adminUsers.filter(user => adminAnalyticsInRange(user, "lastLoginAt", start));
   const scores = collectAdminScoreAttempts(adminAllDayRecords, selectedDay, start);
   const participants = adminUsers;
@@ -1086,33 +1088,33 @@ function buildAdminAnalytics(selectedDayValue, range) {
   const feedbackAverage = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : null;
   const averageXP = participants.length ? Math.round(participants.reduce((sum, user) => sum + (Number(user.xp) || 0), 0) / participants.length) : 0;
   const completeCount = selectedDay
-    ? participants.filter(user => (user.completedDays || []).includes(selectedDay - 1) || dayRecords.some(record => record.uid === user.id && Number(record.day) === selectedDay && record.dayComplete)).length
+    ? participants.filter(user => (user.completedDays || []).includes(selectedModule - 1) || dayRecords.some(record => record.uid === user.id && Number(record.day) === selectedModule && record.dayComplete)).length
     : participants.filter(user => (user.completedDays || []).length >= 5 || dayRecords.filter(record => record.uid === user.id).some(record => record.dayComplete)).length;
-  const allDayActivity = adminAttendance.filter(record => !selectedDay || Number(record.day) === selectedDay)
-    .concat(adminFeedback.filter(record => !selectedDay || Number(record.day) === selectedDay));
-  const startedIds = new Set(dayRecords.filter(record => (!selectedDay || Number(record.day) === selectedDay) && (Number(record.completedSections) > 0 || Number(record.preAttempts) > 0 || Number(record.postAttempts) > 0 || Number(record.mockAttempts) > 0 || Number(record.wheelQuestions) > 0 || record.notesSaved || record.assignmentSubmitted)).map(record => record.uid).concat(allDayActivity.map(record => record.uid).filter(Boolean)));
+  const allDayActivity = adminAttendance.filter(record => !selectedModule || Number(record.day) === selectedDay)
+    .concat(adminFeedback.filter(record => !selectedModule || Number(record.day) === selectedDay));
+  const startedIds = new Set(dayRecords.filter(record => (!selectedModule || Number(record.day) === selectedDay) && (Number(record.completedSections) > 0 || Number(record.preAttempts) > 0 || Number(record.postAttempts) > 0 || Number(record.mockAttempts) > 0 || Number(record.wheelQuestions) > 0 || record.notesSaved || record.assignmentSubmitted)).map(record => record.uid).concat(allDayActivity.map(record => record.uid).filter(Boolean)));
   const startedCount = participants.filter(user => {
     const complete = selectedDay
-      ? (user.completedDays || []).includes(selectedDay - 1) || dayRecords.some(record => record.uid === user.id && Number(record.day) === selectedDay && record.dayComplete)
+      ? (user.completedDays || []).includes(selectedModule - 1) || dayRecords.some(record => record.uid === user.id && Number(record.day) === selectedModule && record.dayComplete)
       : (user.completedDays || []).length >= 5 || dayRecords.filter(record => record.uid === user.id).some(record => record.dayComplete);
     const hasDayActivity = startedIds.has(user.id);
-    const hasCourseActivity = !selectedDay && (Number(user.sectionsCompleted) > 0 || (user.completedDays || []).length > 0);
+    const hasCourseActivity = !selectedModule && (Number(user.sectionsCompleted) > 0 || (user.completedDays || []).length > 0);
     return !complete && (hasDayActivity || hasCourseActivity);
   }).length;
   const notStartedCount = Math.max(0, participants.length - completeCount - startedCount);
   const kpis = [
     ["Registered learners", adminUsers.length, "All Google-authenticated profiles"],
     ["Active · 24 hours", adminUsers.filter(user => (dateValue(user.lastActivityAt)?.getTime() || 0) >= Date.now() - 86400000).length, "Recent saved activity"],
-    [selectedDay ? "Day " + selectedDay + " completed" : "Five-day completions", completeCount, selectedDay ? "Learners completing this day" : "Learners completing all five days"],
+    [selectedModule ? "Module " + selectedModule + " completed" : "Five-module completions", completeCount, selectedModule ? "Learners completing this day" : "Learners completing all five modules"],
     ["Average learner XP", averageXP, "Across registered learners"],
     ["Learners signed in", signIns.length, "Latest sign-in in selected period"],
     ["Attendance sessions", attendance.length, "Filtered by day and date range"],
-    ["Assessment attempts", scores.length, selectedDay ? "Day " + selectedDay + " attempts" : "Across all five days"],
+    ["Assessment attempts", scores.length, selectedModule ? "Module " + selectedModule + " attempts" : "Across all five modules"],
     ["Average score", scoreAverage == null ? "—" : Math.round(scoreAverage) + "%", "Normalized across assessment types"],
     ["Feedback entries", feedback.length, "Filtered by day and date range"],
     ["Feedback rating", feedbackAverage == null ? "—" : feedbackAverage.toFixed(1) + " / 5", ratings.length + " individual ratings"]
   ].map(item => '<article class="firebase-admin-kpi"><small>' + item[0] + '</small><strong>' + item[1] + '</strong><span>' + item[2] + '</span></article>').join("");
-  const dayOptions = ['<option value="all">All days</option>'].concat([1,2,3,4,5].map(day => '<option value="' + day + '">Day ' + day + '</option>')).join("");
+  const dayOptions = ['<option value="all">All modules</option>'].concat([1,2,3,4,5].map(day => '<option value="' + day + '">Module ' + day + '</option>')).join("");
   const rangeOptions = [
     '<option value="7">Last 7 days</option>',
     '<option value="30">Last 30 days</option>',
@@ -1125,7 +1127,7 @@ function buildAdminAnalytics(selectedDayValue, range) {
     : '<div class="firebase-chart-empty">No assessment attempts match this day and date range yet.</div>';
   const activityChart = renderAdminActivitySvg(signIns, attendance, feedback, range);
   const completionValues = [completeCount, startedCount, notStartedCount];
-  const completionDonut = renderAdminDonut("Learner progress", selectedDay ? "Completion status for Day " + selectedDay : "Five-day course completion status", completionValues, ["Complete", "In progress", "Not started"], ["#1ca58b", "#526fe4", "#e8edf4"], participants.length ? Math.round(completeCount / participants.length * 100) + "%" : "0%", "complete");
+  const completionDonut = renderAdminDonut("Learner progress", selectedModule ? "Completion status for Module " + selectedModule : "Five-module course completion status", completionValues, ["Complete", "In progress", "Not started"], ["#1ca58b", "#526fe4", "#e8edf4"], participants.length ? Math.round(completeCount / participants.length * 100) + "%" : "0%", "complete");
   const outcomeDonut = renderAdminDonut("Assessment outcomes", "Attempts in the selected period", [passCount, Math.max(0, scores.length - passCount)], ["Passed", "Retry needed"], ["#1ca58b", "#f1b65c"], passRate == null ? "—" : passRate + "%", "pass rate");
   const ratingCounts = [1,2,3,4,5].map(stars => ratings.filter(value => value === stars).length);
   const ratingColors = ["#df6f6f", "#ed9b55", "#e3bb53", "#5cae8c", "#5271df"];
@@ -1133,7 +1135,7 @@ function buildAdminAnalytics(selectedDayValue, range) {
   const completedPunches = attendance.filter(item => !!item.punchedOutAt).length;
   const openPunches = Math.max(0, attendance.length - completedPunches);
   const attendanceDonut = renderAdminDonut("Attendance", "Punch-out completion", [completedPunches, openPunches], ["Punched out", "Still open"], ["#1ca58b", "#e4a43b"], attendance.length ? Math.round(completedPunches / attendance.length * 100) + "%" : "—", "closed");
-  const dayLabel = selectedDay ? "Day " + selectedDay : "All days";
+  const dayLabel = selectedModule ? "Module " + selectedModule : "All days";
   const rangeLabel = range === "all" ? "All time · 12-month trend" : "Last " + range + " days";
   const errors = Object.entries(adminAnalyticsErrors).map(entry => '<div class="firebase-analytics-warning">' + entry[0] + ' analytics could not load: ' + escapeHTML(entry[1]) + '</div>').join("");
   const html = '<section class="firebase-powerbi"><header class="firebase-powerbi-head"><div><span class="eyebrow" style="color:#5368c9">COHORT ANALYTICS · REAL-TIME</span><h2>Learning performance overview</h2><p>Scores, participation, attendance, and learner feedback update from live Firestore records.</p></div><div class="firebase-analytics-filters"><label>Course day<select id="adminAnalyticsDay">' + dayOptions + '</select></label><label>Activity period<select id="adminAnalyticsRange">' + rangeOptions + '</select></label><button class="action secondary firebase-print-dashboard" id="printAdminDashboard">Print / Save PDF</button></div></header><div class="firebase-analytics-grid"><article class="firebase-chart-card firebase-chart-card--score"><header class="firebase-chart-title"><div><h3>Assessment score trends</h3><p>Average score by day, normalized to percent; hover bars for attempt counts.</p></div><span class="firebase-chart-tag">' + dayLabel + '</span></header>' + scoreChart + scoreLegend + '</article><article class="firebase-chart-card firebase-chart-card--activity"><header class="firebase-chart-title"><div><h3>Engagement over time</h3><p>Sign-ins, attendance, and feedback across the selected period.</p></div><span class="firebase-chart-tag">' + rangeLabel + '</span></header>' + activityChart + '<div class="firebase-chart-legend"><span><i style="background:#526fe4"></i>Latest sign-ins</span><span><i style="background:#1ca58b"></i>Attendance</span><span><i style="background:#e4a43b"></i>Feedback</span></div><p class="firebase-sync-note">Sign-ins represent each learner’s latest recorded login; attendance and feedback respond to the day filter.</p></article>' + completionDonut + outcomeDonut + feedbackDonut + attendanceDonut + '</div>' + errors + '</section>';
@@ -1176,7 +1178,7 @@ function renderAdminDashboard(fromCache = false) {
   if (!root) return;
   const searchWasFocused = document.activeElement?.id === "adminSearch";
   if (document.getElementById("adminSearch")) adminSearchTerm = document.getElementById("adminSearch").value;
-  if (document.getElementById("adminAnalyticsDay")) adminAnalyticsDay = document.getElementById("adminAnalyticsDay").value;
+  if (document.getElementById("adminAnalyticsDay")) adminAnalyticsModule = document.getElementById("adminAnalyticsDay").value;
   if (document.getElementById("adminAnalyticsRange")) adminAnalyticsRange = document.getElementById("adminAnalyticsRange").value;
   const insights = buildAdminAnalytics(adminAnalyticsDay, adminAnalyticsRange);
   const activeSince = Date.now() - 24 * 60 * 60 * 1000;
@@ -1195,37 +1197,37 @@ function renderAdminDashboard(fromCache = false) {
   const bars = Array.from({ length: 5 }, (_, day) => {
     const count = adminUsers.filter(user => (user.completedDays || []).includes(day)).length;
     const percent = adminUsers.length ? Math.round(count / adminUsers.length * 100) : 0;
-    return `<div class="firebase-day-bar"><div><i style="height:${percent}%"></i></div><b>${count}</b><small>Day ${day + 1}</small></div>`;
+    return `<div class="firebase-day-bar"><div><i style="height:${percent}%"></i></div><b>${count}</b><small>Module ${day + 1}</small></div>`;
   }).join("");
   const rows = filtered.map(user => {
     const rosterScores = adminRosterScores.get(user.id) || {};
-    const scoreCell = phase => { const entry = rosterScores[phase]; return entry ? `${entry.score}/50${entry.day ? ` · Day ${entry.day}` : ""}${entry.legacy ? " · best on record" : ""}` : "—"; };
+    const scoreCell = phase => { const entry = rosterScores[phase]; return entry ? `${entry.score}/50${entry.day ? ` · Module ${entry.day}` : ""}${entry.legacy ? " · best on record" : ""}` : "—"; };
     return `<tr>
     <td class="user-cell"><b>${escapeHTML(user.displayName || "Learner")}</b><span>${escapeHTML(user.email || "")}</span><button class="action secondary admin-detail-button" data-learner-uid="${escapeHTML(user.id)}">View individual detail</button></td>
     <td>${escapeHTML(formatDate(user.lastLoginAt))}</td><td>${escapeHTML(formatDate(user.lastAttemptAt))}<br><span style="color:#7b8498">${escapeHTML(user.lastAttemptLabel || "")}</span></td>
-    <td>${escapeHTML(formatDate(user.createdAt))}</td><td>${(user.completedDays || []).length} / 5</td><td>${Number(user.sectionsCompleted) || 0} / 40</td>
+    <td>${escapeHTML(formatDate(user.createdAt))}</td><td>${(user.completedDays || []).length} / 5</td><td>${Number(user.sectionsCompleted) || 0} / 45</td>
     <td>${Number(user.assessmentPasses) || 0} / ${Number(user.assessmentAttempts) || 0}</td><td>${scoreCell("pre")}</td><td>${scoreCell("post")}</td><td>${Number(user.mockTestsPassed) || 0}</td>
     <td>${Number(user.attendanceCount) || 0}</td><td>${Number(user.averageContentRating) ? `${Number(user.averageContentRating).toFixed(1)} / 5` : "—"}</td><td>${Number(user.averageDeliveryRating) ? `${Number(user.averageDeliveryRating).toFixed(1)} / 5` : "—"}</td>
     <td>${(user.badges || []).length}</td><td>${Number(user.xp) || 0}</td><td>${escapeHTML(formatDate(user.lastActivityAt))}</td></tr>`;
   }).join("");
   const selected = selectedAdminUid && adminUsers.find(user => user.id === selectedAdminUid);
   const scoreText = arr => Array.isArray(arr) && arr.length ? arr.map(x => Number(x.score)||0).join(", ") : "historical scores unavailable";
-  const detailRows = adminDayRecords.slice().sort((a, b) => a.day - b.day).map(day => `<tr><td>Day ${day.day}</td><td>${day.completedSections || 0} / 8</td><td>${day.prePassed ? "Passed" : "Not passed"} · <b>Final score: ${escapeHTML(displayFinalAssessmentScore(day,"pre",50))}</b> · best ${day.preBest || 0}/50 · ${day.preAttempts || 0} tries<br><small>Attempt scores: ${escapeHTML(scoreText(day.preScores))}</small></td><td>${day.postPassed ? "Passed" : "Not passed"} · <b>Final score: ${escapeHTML(displayFinalAssessmentScore(day,"post",50))}</b> · best ${day.postBest || 0}/50 · ${day.postAttempts || 0} tries<br><small>Attempt scores: ${escapeHTML(scoreText(day.postScores))}</small></td><td>${day.mockPassed ? "Passed" : "Not passed"} · best ${day.mockBest || 0}/10 · ${day.mockAttempts || 0} tries<br><small>Scores: ${escapeHTML(scoreText(day.mockScores))}</small></td><td>${day.wheelQuestions || 0} / 25</td><td>${day.notesSaved ? "Saved" : "—"} · ${day.assignmentSubmitted ? "Submitted" : "—"}</td><td>${day.badgeEarned ? "Earned" : "—"}</td></tr>`).join("");
+  const detailRows = adminDayRecords.slice().sort((a, b) => a.day - b.day).map(day => `<tr><td>Module ${day.day}</td><td>${day.completedSections || 0} / 8</td><td>${day.prePassed ? "Passed" : "Not passed"} · <b>Final score: ${escapeHTML(displayFinalAssessmentScore(day,"pre",50))}</b> · best ${day.preBest || 0}/50 · ${day.preAttempts || 0} tries<br><small>Attempt scores: ${escapeHTML(scoreText(day.preScores))}</small></td><td>${day.postPassed ? "Passed" : "Not passed"} · <b>Final score: ${escapeHTML(displayFinalAssessmentScore(day,"post",50))}</b> · best ${day.postBest || 0}/50 · ${day.postAttempts || 0} tries<br><small>Attempt scores: ${escapeHTML(scoreText(day.postScores))}</small></td><td>${day.mockPassed ? "Passed" : "Not passed"} · best ${day.mockBest || 0}/10 · ${day.mockAttempts || 0} tries<br><small>Scores: ${escapeHTML(scoreText(day.mockScores))}</small></td><td>${day.wheelQuestions || 0} / 25</td><td>${day.notesSaved ? "Saved" : "—"} · ${day.assignmentSubmitted ? "Submitted" : "—"}</td><td>${day.badgeEarned ? "Earned" : "—"}</td></tr>`).join("");
   const selectedFeedback = selected ? adminDetailFeedback.slice().sort((a, b) => (dateValue(b.submittedAt)?.getTime() || 0) - (dateValue(a.submittedAt)?.getTime() || 0)) : [];
   const selectedAttendance = selected ? adminDetailAttendance.slice().sort((a, b) => String(b.sessionDate || "").localeCompare(String(a.sessionDate || ""))) : [];
-  const feedbackRows = selectedFeedback.map(item => `<tr><td>Day ${item.day}</td><td>${item.contentRating} / 5</td><td>${item.deliveryRating} / 5</td><td>${escapeHTML(item.comment || "—")}</td><td>${escapeHTML(formatDate(item.submittedAt))}</td></tr>`).join("");
-  const attendanceRows = selectedAttendance.map(item => `<tr><td>${escapeHTML(item.sessionDate || "—")}</td><td>Day ${item.day}</td><td>${escapeHTML(formatDate(item.punchedInAt))}</td><td>${escapeHTML(formatDate(item.punchedOutAt))}</td><td>${item.punchedOutAt ? "Complete" : "In progress"}</td></tr>`).join("");
+  const feedbackRows = selectedFeedback.map(item => `<tr><td>Module ${item.day}</td><td>${item.contentRating} / 5</td><td>${item.deliveryRating} / 5</td><td>${escapeHTML(item.comment || "—")}</td><td>${escapeHTML(formatDate(item.submittedAt))}</td></tr>`).join("");
+  const attendanceRows = selectedAttendance.map(item => `<tr><td>${escapeHTML(item.sessionDate || "—")}</td><td>Module ${item.day}</td><td>${escapeHTML(formatDate(item.punchedInAt))}</td><td>${escapeHTML(formatDate(item.punchedOutAt))}</td><td>${item.punchedOutAt ? "Complete" : "In progress"}</td></tr>`).join("");
   const recipientOptions = filtered.map(user => `<option value="${escapeHTML(user.id)}">${escapeHTML(user.displayName || "Learner")} · ${escapeHTML(user.email || "No email")}</option>`).join("");
   const communications = `<section class="firebase-comms"><header class="firebase-comms-head"><div><span class="eyebrow" style="color:#5368c9">COURSE COMMUNICATIONS</span><h2>Notifications and Actions</h2><p>Send a live in-portal update and, when mail delivery is configured, a personalized email. Choose a polished template or write a custom message.</p></div><span class="firebase-live-indicator">ADMIN ONLY</span></header><div class="firebase-comms-grid"><label>Recipients<select id="adminMessageTarget"><option value="all">All current results · ${filtered.length} learner${filtered.length === 1 ? "" : "s"}</option>${recipientOptions}</select></label><label>Message type<select id="adminMessageKind"><option value="Reminder">Reminder</option><option value="Announcement">Announcement</option><option value="Session update">Session update</option><option value="Welcome">Welcome</option><option value="Completion">Completion</option><option value="Appreciation">Appreciation</option><option value="Certificate">Certificate</option><option value="Letter of recommendation">Letter of recommendation</option></select></label><label>Email template<select id="adminMessageTemplate"><option value="">Custom message</option><option value="welcome">Welcome</option><option value="completion">Completion</option><option value="appreciation">Appreciation</option><option value="certificate">Certificate ready</option><option value="lor">Letter of recommendation draft</option></select></label><label class="wide">Subject<input id="adminMessageSubject" maxlength="140" placeholder="Choose a template or write a subject"></label><label class="wide">Message<textarea id="adminMessageBody" maxlength="2000" placeholder="Choose a template or write the message learners should receive."></textarea><small class="firebase-template-note">Templates personalize learner name, course completion, and XP when queued.</small></label><label class="wide firebase-comms-check"><input id="adminMessageEmail" type="checkbox"><span>Also queue an email copy (requires configured mail delivery)</span></label></div><div class="firebase-comms-actions"><small>Emails use Mentor Kapil as sender through the configured mail provider. Certificate emails link to the portal; they do not attach a PDF. Review drafts before sending.</small><div class="firebase-comms-buttons"><button class="action secondary" id="testCourseEmail">Send test to Mentor Kapil</button><button class="action" id="sendCourseCommunication">Send to learners</button></div></div></section>`;
-  const details = selected ? `<section class="firebase-detail"><header class="firebase-detail-head"><div><span class="eyebrow" style="color:#5368c9">INDIVIDUAL LEARNER RECORD</span><h2>${escapeHTML(selected.displayName || "Learner")}</h2><p>${escapeHTML(selected.email || "")} · ${Number(selected.xp) || 0} XP · ${(selected.completedDays || []).length}/5 days</p></div><button class="action secondary" id="closeAdminDetail">Close detail</button></header><div class="firebase-detail-scroll"><h3>Day-by-day performance &amp; final assessment scores</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Day</th><th>Sections</th><th>Pre-assessment</th><th>Post-assessment</th><th>Mock assessment</th><th>Spin challenge</th><th>Notes / assignment</th><th>Badge</th></tr></thead><tbody>${detailRows || `<tr><td colspan="8" class="firebase-empty">Daily progress records are syncing. Refresh in a moment.</td></tr>`}</tbody></table></div><h3>Daily learner feedback</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Day</th><th>Content</th><th>Delivery</th><th>Comment</th><th>Submitted</th></tr></thead><tbody>${feedbackRows || `<tr><td colspan="5" class="firebase-empty">No feedback submitted yet.</td></tr>`}</tbody></table></div><h3>Attendance punches</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Date</th><th>Session</th><th>Punch in</th><th>Punch out</th><th>Status</th></tr></thead><tbody>${attendanceRows || `<tr><td colspan="5" class="firebase-empty">No attendance punches recorded yet.</td></tr>`}</tbody></table></div></div></section>` : "";
+  const details = selected ? `<section class="firebase-detail"><header class="firebase-detail-head"><div><span class="eyebrow" style="color:#5368c9">INDIVIDUAL LEARNER RECORD</span><h2>${escapeHTML(selected.displayName || "Learner")}</h2><p>${escapeHTML(selected.email || "")} · ${Number(selected.xp) || 0} XP · ${(selected.completedDays || []).length}/5 modules</p></div><button class="action secondary" id="closeAdminDetail">Close detail</button></header><div class="firebase-detail-scroll"><h3>Module-by-module performance &amp; final assessment scores</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Module</th><th>Sections</th><th>Pre-assessment</th><th>Post-assessment</th><th>Mock assessment</th><th>Spin challenge</th><th>Notes / assignment</th><th>Badge</th></tr></thead><tbody>${detailRows || `<tr><td colspan="8" class="firebase-empty">Daily progress records are syncing. Refresh in a moment.</td></tr>`}</tbody></table></div><h3>Daily learner feedback</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Module</th><th>Content</th><th>Delivery</th><th>Comment</th><th>Submitted</th></tr></thead><tbody>${feedbackRows || `<tr><td colspan="5" class="firebase-empty">No feedback submitted yet.</td></tr>`}</tbody></table></div><h3>Attendance punches</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Date</th><th>Session</th><th>Punch in</th><th>Punch out</th><th>Status</th></tr></thead><tbody>${attendanceRows || `<tr><td colspan="5" class="firebase-empty">No attendance punches recorded yet.</td></tr>`}</tbody></table></div></div></section>` : "";
   root.innerHTML = `<header class="firebase-admin-head"><div><span class="eyebrow" style="color:#5368c9">ADMIN · LIVE LEARNER OPERATIONS</span><h1 id="firebaseAdminTitle">Learner performance</h1><p>Live individual progress, assessment outcomes, feedback and session attendance. Learner notes and assignment text remain private.</p></div><span class="firebase-live-indicator">${adminAnalyticsLiveLabel()}</span></header>
     <div class="firebase-admin-kpis">${insights.kpis}</div>${insights.html}
     <section class="firebase-analysis"><h2>Course pulse</h2><p>${attempts ? `${passes} passed tests out of ${attempts} recorded attempts (${Math.round(passes / attempts * 100)}% pass rate).` : "No assessment attempts have been recorded yet."} Average content rating: ${ratingAverage("averageContentRating")} / 5 · average delivery rating: ${ratingAverage("averageDeliveryRating")} / 5. Completion bars show learners who have finished each day.</p><div class="firebase-day-chart">${bars}</div></section>${communications}
-    <section class="firebase-analysis"><h2>Assessment reports</h2><p>Download daily or consolidated pre, post, mock, and final assessment scores. PDF opens the print dialog; choose Save as PDF.</p><label>Daily report day <select id="assessmentDay"><option value="1">Day 1</option><option value="2">Day 2</option><option value="3">Day 3</option><option value="4">Day 4</option><option value="5">Day 5</option></select></label> <button class="action" id="dailyAssessCsv">Daily CSV</button> <button class="action secondary" id="dailyAssessPdf">Daily PDF</button> <button class="action" id="allAssessCsv">Consolidated CSV</button> <button class="action secondary" id="allAssessPdf">Consolidated PDF</button><p id="assessmentReportStatus" role="status"></p></section>
+    <section class="firebase-analysis"><h2>Assessment reports</h2><p>Download daily or consolidated pre, post, mock, and final assessment scores. PDF opens the print dialog; choose Save as PDF.</p><label>Module report <select id="assessmentDay"><option value="1">Module 1</option><option value="2">Module 2</option><option value="3">Module 3</option><option value="4">Module 4</option><option value="5">Module 5</option></select></label> <button class="action" id="dailyAssessCsv">Daily CSV</button> <button class="action secondary" id="dailyAssessPdf">Daily PDF</button> <button class="action" id="allAssessCsv">Consolidated CSV</button> <button class="action secondary" id="allAssessPdf">Consolidated PDF</button><p id="assessmentReportStatus" role="status"></p></section>
     <section class="firebase-users"><div class="panelhead"><div><h2>All learner records</h2><p class="assessment-sub">Open an individual profile for daily scores, notes/assignment completion, feedback, and attendance punches.</p></div></div><div class="firebase-users-toolbar"><input id="adminSearch" type="search" placeholder="Filter by learner name or email" aria-label="Filter learner records"><button class="action" id="downloadAdminCsv">Download performance CSV</button><button class="action secondary" id="downloadActivityCsv">Download feedback & attendance CSV</button></div><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Learner</th><th>Last sign-in</th><th>Last attempt</th><th>Registered</th><th>Days</th><th>Sections</th><th>Assessment pass / attempts</th><th>Final pre score</th><th>Final post score</th><th>Mock passes</th><th>Attendance</th><th>Content rating</th><th>Delivery rating</th><th>Badges</th><th>XP</th><th>Last activity</th></tr></thead><tbody>${rows || `<tr><td colspan="16" class="firebase-empty">${adminUsers.length ? "No learners match this filter." : "No Google learner profiles are recorded yet."}</td></tr>`}</tbody></table></div><p class="firebase-sync-note">Live Firestore listeners · ${new Date().toLocaleTimeString()} · Learner progress, feedback and punches update as they are saved.</p></section>${details}`;
   document.getElementById("adminSearch")?.addEventListener("input", event => { adminSearchTerm = event.target.value; renderAdminDashboard(fromCache); });
   const dayFilter = document.getElementById("adminAnalyticsDay");
-  if (dayFilter) { dayFilter.value = adminAnalyticsDay; dayFilter.addEventListener("change", event => { adminAnalyticsDay = event.target.value; renderAdminDashboard(fromCache); }); }
+  if (dayFilter) { dayFilter.value = adminAnalyticsDay; dayFilter.addEventListener("change", event => { adminAnalyticsModule = event.target.value; renderAdminDashboard(fromCache); }); }
   const rangeFilter = document.getElementById("adminAnalyticsRange");
   if (rangeFilter) { rangeFilter.value = adminAnalyticsRange; rangeFilter.addEventListener("change", event => { adminAnalyticsRange = event.target.value; renderAdminDashboard(fromCache); }); }
   document.getElementById("printAdminDashboard")?.addEventListener("click", () => window.print());
@@ -1261,8 +1263,8 @@ async function getAssessmentReportRows(dayFilter) {
  });}
  return rows.sort((a,b)=>a.day-b.day||a.name.localeCompare(b.name));
 }
-function assessmentCSV(rows,label){const h=["Learner","Email","Day","Pre final score","Post final score","Pre scores/attempts","Post scores/attempts","Mock scores/attempts","Final assessment scores/attempts","XP","Badges","Day complete","Updated"];const cs=v=>csvCell(v);const body=rows.map(r=>[r.name,r.email,"Day "+r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(cs).join(","));const blob=new Blob(["\\uFEFF"+[h.map(cs).join(","),...body].join("\\r\\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=label+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-async function assessmentReport(format,allDays){const day=allDays?null:Number(document.getElementById("assessmentDay")?.value||1);const rows=await getAssessmentReportRows(day);if(format==="csv")return assessmentCSV(rows,allDays?"consolidated-assessment-report":"daily-assessment-report-day-"+day);const w=window.open("","_blank");if(!w)throw new Error("Allow pop-ups to print or save PDF.");const h=["Learner","Email","Day","Pre final score","Post final score","Pre attempts","Post attempts","Mock scores","Final assessment scores","XP","Badges","Complete","Updated"];const esc=escapeHTML;const table="<table><thead><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+[r.name,r.email,r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";w.document.write("<!doctype html><html><head><title>Assessment report</title><style>body{font:12px Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3df;padding:6px;text-align:left}th{background:#eaf0ff}</style></head><body><h1>"+(allDays?"Consolidated":"Daily · Day "+day)+" Assessment Report</h1><p>Digital Enablement Basics for Engineers · "+esc(new Date().toLocaleString())+"</p>"+table+"<script>window.onload=function(){window.print()}<\\/script></body></html>");w.document.close();}
+function assessmentCSV(rows,label){const h=["Learner","Email","Module","Pre final score","Post final score","Pre scores/attempts","Post scores/attempts","Mock scores/attempts","Final assessment scores/attempts","XP","Badges","Module complete","Updated"];const cs=v=>csvCell(v);const body=rows.map(r=>[r.name,r.email,"Module "+r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(cs).join(","));const blob=new Blob(["\\uFEFF"+[h.map(cs).join(","),...body].join("\\r\\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=label+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+async function assessmentReport(format,allDays){const day=allDays?null:Number(document.getElementById("assessmentDay")?.value||1);const rows=await getAssessmentReportRows(day);if(format==="csv")return assessmentCSV(rows,allDays?"consolidated-assessment-report":"daily-assessment-report-day-"+day);const w=window.open("","_blank");if(!w)throw new Error("Allow pop-ups to print or save PDF.");const h=["Learner","Email","Module","Pre final score","Post final score","Pre attempts","Post attempts","Mock scores","Final assessment scores","XP","Badges","Complete","Updated"];const esc=escapeHTML;const table="<table><thead><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+[r.name,r.email,r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";w.document.write("<!doctype html><html><head><title>Assessment report</title><style>body{font:12px Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3df;padding:6px;text-align:left}th{background:#eaf0ff}</style></head><body><h1>"+(allDays?"Consolidated":"Daily · Module "+day)+" Assessment Report</h1><p>Digital Enablement Basics for Engineers · "+esc(new Date().toLocaleString())+"</p>"+table+"<script>window.onload=function(){window.print()}<\\/script></body></html>");w.document.close();}
 
 function csvCell(value) {
   let text = String(value ?? "");
@@ -1273,8 +1275,8 @@ function csvCell(value) {
 function downloadAdminCSV() {
   const query = (document.getElementById("adminSearch")?.value || "").trim().toLowerCase();
   const filtered = adminUsers.filter(user => `${user.displayName || ""} ${user.email || ""}`.toLowerCase().includes(query));
-  const rosterScoreText = (uid, phase) => { const value = adminRosterScores.get(uid)?.[phase]; return value ? `${value.score}/50${value.day ? ` (Day ${value.day})` : ""}${value.legacy ? " (best on record)" : ""}` : ""; };
-  const header = ["Name", "Email", "Last login", "Last attempt", "Last attempt type", "Registered", "Days completed", "Sections completed", "Assessment passes", "Assessment attempts", "Final pre score", "Final post score", "Mock passes", "XP", "Badges earned", "Last activity"];
+  const rosterScoreText = (uid, phase) => { const value = adminRosterScores.get(uid)?.[phase]; return value ? `${value.score}/50${value.day ? ` (Module ${value.day})` : ""}${value.legacy ? " (best on record)" : ""}` : ""; };
+  const header = ["Name", "Email", "Last login", "Last attempt", "Last attempt type", "Registered", "Modules completed", "Sections completed", "Assessment passes", "Assessment attempts", "Final pre score", "Final post score", "Mock passes", "XP", "Badges earned", "Last activity"];
   const rows = filtered.map(user => [user.displayName, user.email, formatDate(user.lastLoginAt), formatDate(user.lastAttemptAt), user.lastAttemptLabel, formatDate(user.createdAt), (user.completedDays || []).length, user.sectionsCompleted, user.assessmentPasses, user.assessmentAttempts, rosterScoreText(user.id, "pre"), rosterScoreText(user.id, "post"), user.mockTestsPassed, user.xp, (user.badges || []).length, formatDate(user.lastActivityAt)]);
   const csv = [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
@@ -1348,7 +1350,7 @@ async function sendCourseCommunication() {
   if (templateId === "completion" || templateId === "certificate") {
     if (target === "all") recipients = recipients.filter(user => (user.completedDays || []).length >= 5);
     else if ((recipients[0].completedDays || []).length < 5) {
-      window.toast?.("This learner has not completed all five days yet.");
+      window.toast?.("This learner has not completed all five modules yet.");
       return;
     }
     if (!recipients.length) {
@@ -1605,22 +1607,30 @@ window.firebaseGetDailyAttendance = day => {
 };
 window.firebaseSubmitDailyFeedback = async (day, feedback) => {
   if (!currentUser || !cloudReady) throw new Error("Sign in with Google to share feedback with the course team.");
+  if (!Number.isInteger(day) || day < 0 || day > 4) throw new Error("Choose a valid module.");
+  const now = window.portalIndiaNow?.();
+  if (!now || now.minutes < 480 || now.minutes >= 1200) throw new Error("Feedback can be submitted daily from 8:00 AM to 8:00 PM IST.");
+  const contentRating = Number(feedback?.contentRating), deliveryRating = Number(feedback?.deliveryRating);
+  if (!Number.isInteger(contentRating) || contentRating < 1 || contentRating > 5 || !Number.isInteger(deliveryRating) || deliveryRating < 1 || deliveryRating > 5) throw new Error("Rate both content and delivery from 1 to 5 before saving.");
   const ref = window.firebaseDoc(db, "users", currentUser.uid, "feedback", `day-${day + 1}`);
-  await window.firebaseSetDoc(ref, {
+  const savedFeedback = {
     uid: currentUser.uid,
     learnerName: String(currentUser.displayName || currentUser.email || "Learner").slice(0, 120),
     email: String(currentUser.email || "").slice(0, 254),
     day: day + 1,
-    contentRating: feedback.contentRating,
-    deliveryRating: feedback.deliveryRating,
+    contentRating,
+    deliveryRating,
     comment: String(feedback.comment || "").trim().slice(0, 1000),
     submittedAt: window.firebaseServerTimestamp(),
     updatedAt: window.firebaseServerTimestamp()
-  }, { merge: true });
+  };
+  await window.firebaseSetDoc(ref, savedFeedback, { merge: true });
+  myFeedback[ref.id] = { ...savedFeedback, submittedAt: new Date(), updatedAt: new Date() };
+  window.refreshDailyFeedback?.(day);
 };
 window.firebasePunchAttendance = async (day, action) => {
   if (!currentUser || !cloudReady) throw new Error("Sign in with Google to record attendance for the course team.");
-  if (!Number.isInteger(day) || day < 0 || day > 4) throw new Error("Choose a valid learning day.");
+  if (!Number.isInteger(day) || day < 0 || day > 4) throw new Error("Choose a valid learning module.");
   if (action !== "in" && action !== "out") throw new Error("Choose punch in or punch out.");
   if (typeof window.firebaseRunTransaction !== "function") throw new Error("Attendance service is still starting. Please wait a moment and try again.");
   const sessionDate = localSessionDate();
@@ -1735,9 +1745,9 @@ window.firebaseQueueProgress = queueProgress;
 window.firebaseSetAdminAccess = setAdminAccess;
 window.firebaseSubmitExerciseSubmission = async submission => {
   if (!currentUser || !cloudReady) throw new Error("Sign in with Google to send work to the course team.");
-  if (!submission || submission.day !== 3) throw new Error("Choose the Day 3 AI practice exercise.");
+  if (!submission || submission.day !== 3) throw new Error("Choose the Module 3 AI practice exercise.");
   const now = window.portalIndiaNow?.();
-  if (window.firebaseIsAdmin !== true && (!now || now.minutes < 480 || now.minutes >= 1380)) throw new Error("Submissions are open from 8:00 AM to 11:00 PM IST.");
+  if (!now || now.minutes < 480 || now.minutes >= 1200) throw new Error("Submissions are open from 8:00 AM to 8:00 PM IST.");
   const exerciseType = String(submission.exerciseType || "");
   if (!["notes", "image", "video", "project", "career-life"].includes(exerciseType)) throw new Error("Choose a valid exercise type.");
   const exerciseTitle = String(submission.exerciseTitle || "").trim().slice(0, 160);
@@ -1789,7 +1799,7 @@ window.firebaseReviewExerciseSubmission = async (uid, submissionId, review) => {
   }, { merge: true });
   batch.set(noticeRef, {
     uid,
-    title: status === "reviewed" ? "Day 3 exercise feedback is ready" : "Day 3 exercise needs one revision",
+    title: status === "reviewed" ? "Module 3 exercise feedback is ready" : "Module 3 exercise needs one revision",
     message: String(review.exerciseTitle || "Your AI practice submission") + ": " + feedback,
     kind: "Exercise feedback",
     senderName: "Mentor Kapil",

@@ -13,7 +13,8 @@
     assignment: "Daily assignment",
     pre: "Pass the pre-assessment",
     post: "Pass the post-assessment",
-    wheel: "Complete 25 wheel questions"
+    wheel: "Complete 25 wheel questions",
+    feedback: "Submit module feedback"
   };
 
   function savedState() {
@@ -68,6 +69,8 @@
       if (!(assessment.pre && assessment.pre.passed)) pending.push(labels.pre);
       if (!(assessment.post && assessment.post.passed)) pending.push(labels.post);
       if (!wheel.seen || wheel.seen.length < 25) pending.push(labels.wheel);
+      var feedback = window.firebaseGetDailyFeedback?.(day);
+      if (!feedback || Number(feedback.contentRating) < 1 || Number(feedback.contentRating) > 5 || Number(feedback.deliveryRating) < 1 || Number(feedback.deliveryRating) > 5) pending.push(labels.feedback);
       if (pending.length) return { day: day + 1, pending: pending };
     }
     return null;
@@ -110,7 +113,7 @@
     var tasks = pending.pending.slice(0, 3).join(", ");
     if (pending.pending.length > 3) tasks += " +" + (pending.pending.length - 3) + " more";
     var options = {
-      body: "Day " + pending.day + ": " + tasks + ". Finish them to earn today’s XP and badge and move toward your course certificate.",
+      body: "Module " + pending.day + ": " + tasks + ". Finish them to earn today’s XP and badge and move toward your course certificate.",
       icon: "./assets/pwa-icon-192.png",
       badge: "./assets/pwa-icon-192.png",
       tag: "daily-learning-task-reminder",

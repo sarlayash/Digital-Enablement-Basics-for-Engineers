@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "engineer-field-guide-pwa-v44";
+const CACHE_NAME = "engineer-field-guide-pwa-v45";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -8,12 +8,14 @@ const APP_FILES = [
   "./manifest.webmanifest",
   "./assets/premium-app-logo.svg",
   "./assets/pwa.js",
-  "./assets/hourly-reminders.js?v=hourly-20261127",
+  "./assets/hourly-reminders.js?v=module-feedback-20261130",
   "./assets/qrcode.min.js?v=credential-qr-20261128",
   "./assets/qrcodejs-LICENSE.txt",
-  "./assets/daily-learning.js?v=awards-notices-20261128",
+  "./assets/daily-learning.js?v=module-feedback-20261130",
+  "./assets/day3-ai-submissions.js?v=module-flow-20261130",
+  "./assets/enterprise-polish.css?v=module-feedback-20261130",
   "./assets/firebase-bridge.js?v=cloud-sync-20261128",
-  "./assets/firebase-portal.js?v=cloud-sync-20261128",
+  "./assets/firebase-portal.js?v=module-feedback-20261130",
   "./assets/cloud-hero.png",
   "./assets/security-hero.png",
   "./assets/ai-hero.png",
