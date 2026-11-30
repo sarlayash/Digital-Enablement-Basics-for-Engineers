@@ -95,11 +95,11 @@
     const promptHtml = promptTemplates.map(function (item, index) {
       return '<article class="ai-prompt-card"><div class="ai-prompt-head"><h4>' + esc(item.title) + '</h4><button type="button" data-copy-ai-prompt="' + index + '">Copy prompt</button></div><textarea readonly aria-label="' + esc(item.title) + ' prompt">' + esc(item.prompt) + '</textarea></article>';
     }).join("");
-    return '<section class="panel day3-ai-section" id="day3AiToolkit"><div class="panelhead"><div><h3>AI toolbox for engineers</h3><p class="day3-ai-intro">A practical directory across study, research, design, video, coding, career and everyday tasks. Features, access and terms vary by provider; open the official page to check current availability.</p></div><span class="status open">DAY 03</span></div><div class="ai-tool-groups">' + toolHtml + '</div><div class="panelhead" style="margin-top:20px"><div><h3>Prompt studio · 5 reusable prompts</h3><p class="day3-ai-intro">Replace the bracketed details, review the result, and save the prompt with your exercise.</p></div></div><div class="ai-prompt-list">' + promptHtml + '</div><div class="ai-guardrails"><strong>Use AI responsibly:</strong> verify facts, calculations, code and citations; disclose AI assistance when required; do not upload passwords, private learner records, confidential company files or personal IDs. Treat generated code and safety advice as drafts that need human review.</div></section>';
+    return '<section class="panel day3-ai-section" id="day3AiToolkit"><div class="panelhead"><div><h3>AI toolbox for engineers</h3><p class="day3-ai-intro">A practical directory across study, research, design, video, coding, career and everyday tasks. Features, access and terms vary by provider; open the official page to check current availability.</p></div><span class="status open">MODULE 03</span></div><div class="ai-tool-groups">' + toolHtml + '</div><div class="panelhead" style="margin-top:20px"><div><h3>Prompt studio · 5 reusable prompts</h3><p class="day3-ai-intro">Replace the bracketed details, review the result, and save the prompt with your exercise.</p></div></div><div class="ai-prompt-list">' + promptHtml + '</div><div class="ai-guardrails"><strong>Use AI responsibly:</strong> verify facts, calculations, code and citations; disclose AI assistance when required; do not upload passwords, private learner records, confidential company files or personal IDs. Treat generated code and safety advice as drafts that need human review.</div></section>';
   }
 
   function submissionMarkup() {
-    return '<section class="panel day3-ai-section" id="day3ExerciseSubmission"><div class="panelhead"><div><h3>Submit a Day 3 exercise</h3><p class="day3-ai-intro">Share a document or Drive link for mentor review. You can submit notes, an image, a video, a project or a placement/everyday-life exercise.</p></div><span class="status">MENTOR REVIEW</span></div><form class="day3-submission-form" id="day3ExerciseSubmissionForm"><label>Exercise type<select name="exerciseType" required><option value="notes">Study notes</option><option value="image">Image or infographic</option><option value="video">Video explainer</option><option value="project">Project or prototype</option><option value="career-life">Placement or daily-life scenario</option></select></label><label>Short title<input name="exerciseTitle" type="text" maxlength="160" required placeholder="For example: AI-assisted IoT maintenance explainer"></label><label>Document or Drive link<input name="documentUrl" type="url" maxlength="1800" required inputmode="url" placeholder="https://docs.google.com/..."></label><label>What should the mentor review?<textarea name="learnerNote" maxlength="1200" placeholder="Share the prompt used, your contribution, sources checked, or one question for feedback."></textarea></label><p class="day3-submission-help">Use a secure https link. Grant view-only access to Mentor Kapil at kapilnarula27july@gmail.com, or use a link your course admin can open. Keep private or confidential information out of the document.</p><button class="action" type="submit">Submit for mentor review</button><p class="day3-submission-status" id="day3SubmissionStatus" role="status" aria-live="polite">Sign in with Google to submit work and receive feedback.</p></form><div class="day3-submission-history" id="day3SubmissionHistory" aria-live="polite"></div></section>';
+    return '<section class="panel day3-ai-section" id="day3ExerciseSubmission"><div class="panelhead"><div><h3>Submit a Module 3 exercise</h3><p class="day3-ai-intro">Share a document or Drive link for mentor review. You can submit notes, an image, a video, a project or a placement/everyday-life exercise.</p></div><span class="status">MENTOR REVIEW</span></div><form class="day3-submission-form" id="day3ExerciseSubmissionForm"><label>Exercise type<select name="exerciseType" required><option value="notes">Study notes</option><option value="image">Image or infographic</option><option value="video">Video explainer</option><option value="project">Project or prototype</option><option value="career-life">Placement or daily-life scenario</option></select></label><label>Short title<input name="exerciseTitle" type="text" maxlength="160" required placeholder="For example: AI-assisted IoT maintenance explainer"></label><label>Document or Drive link<input name="documentUrl" type="url" maxlength="1800" required inputmode="url" placeholder="https://docs.google.com/..."></label><label>What should the mentor review?<textarea name="learnerNote" maxlength="1200" placeholder="Share the prompt used, your contribution, sources checked, or one question for feedback."></textarea></label><p class="day3-submission-help">Use a secure https link. Grant view-only access to Mentor Kapil at kapilnarula27july@gmail.com, or use a link your course admin can open. Keep private or confidential information out of the document.</p><button class="action" type="submit">Submit for mentor review</button><p class="day3-submission-status" id="day3SubmissionStatus" role="status" aria-live="polite">Sign in with Google to submit work and receive feedback.</p></form><div class="day3-submission-history" id="day3SubmissionHistory" aria-live="polite"></div></section>';
   }
 
   function formatDate(value) {
@@ -122,7 +122,7 @@
     }
     const records = (window.firebaseMyExerciseSubmissions || []).filter(function (item) { return item.day === 3; });
     if (!records.length) {
-      list.innerHTML = '<div class="day3-submission-empty">No Day 3 work submitted yet. After submitting, your review status and mentor feedback will appear here.</div>';
+      list.innerHTML = '<div class="day3-submission-empty">No Module 3 work submitted yet. After submitting, your review status and mentor feedback will appear here.</div>';
       return;
     }
     list.innerHTML = records.map(function (item) {
@@ -130,20 +130,24 @@
       const statusLabel = status === "reviewed" ? "Reviewed" : status === "needs-revision" ? "Needs revision" : "Submitted";
       const score = Number.isInteger(item.reviewScore) ? '<p><strong>Mentor score:</strong> ' + item.reviewScore + ' / 100</p>' : "";
       const feedback = item.reviewFeedback ? '<p class="day3-submission-feedback"><strong>Mentor feedback:</strong> ' + esc(item.reviewFeedback) + '</p>' : "";
-      return '<article class="day3-submission-record"><h4>' + esc(item.exerciseTitle || "Day 3 exercise") + '</h4><span class="day3-submission-status ' + esc(status) + '">' + statusLabel + '</span><p><a href="' + esc(item.documentUrl || "#") + '" target="_blank" rel="noopener noreferrer">Open submitted work ↗</a> · ' + formatDate(item.submittedAt) + '</p>' + (item.learnerNote ? '<p class="day3-submission-note">' + esc(item.learnerNote) + '</p>' : "") + score + feedback + '</article>';
+      return '<article class="day3-submission-record"><h4>' + esc(item.exerciseTitle || "Module 3 exercise") + '</h4><span class="day3-submission-status ' + esc(status) + '">' + statusLabel + '</span><p><a href="' + esc(item.documentUrl || "#") + '" target="_blank" rel="noopener noreferrer">Open submitted work ↗</a> · ' + formatDate(item.submittedAt) + '</p>' + (item.learnerNote ? '<p class="day3-submission-note">' + esc(item.learnerNote) + '</p>' : "") + score + feedback + '</article>';
     }).join("");
   }
 
   function ensureDay3Content() {
     const root = document.getElementById("dayContent");
     if (!root || !root.querySelector(".dayhero .eyebrow")) return;
-    if (!root.querySelector(".dayhero .eyebrow").textContent.includes("DAY 03")) return;
+    if (!root.querySelector(".dayhero .eyebrow").textContent.includes("MODULE 03")) return;
     addStyles();
     if (!document.getElementById("day3AiToolkit")) {
-      const dayBody = root.querySelector(".daybody");
-      if (dayBody) dayBody.insertAdjacentHTML("beforebegin", toolkitMarkup());
+      const content = root.querySelector(".content-step .day-flow-content") || root.querySelector(".daybody");
+      if (content) content.insertAdjacentHTML("afterbegin", toolkitMarkup());
     }
-    if (!document.getElementById("day3ExerciseSubmission")) root.insertAdjacentHTML("beforeend", submissionMarkup());
+    if (!document.getElementById("day3ExerciseSubmission")) {
+      const content = root.querySelector(".content-step .day-flow-content");
+      if (content) content.insertAdjacentHTML("beforeend", submissionMarkup());
+      else root.insertAdjacentHTML("beforeend", submissionMarkup());
+    }
     renderLearnerHistory();
   }
 
@@ -170,9 +174,9 @@
       const status = item.reviewStatus || "submitted";
       const date = formatDate(item.submittedAt);
       const savedScore = Number.isInteger(item.reviewScore) ? item.reviewScore : "";
-      return '<article class="admin-exercise-row" data-submission-id="' + esc(item.id) + '" data-learner-uid="' + esc(item.uid) + '"><div class="admin-exercise-meta"><div><strong>' + esc(item.exerciseTitle || "Day 3 exercise") + '</strong><small>' + esc(item.learnerName || "Learner") + ' · ' + esc(item.email || "") + ' · ' + date + '</small></div><span class="day3-submission-status ' + esc(status) + '">' + adminStatusLabel(status) + '</span></div><a class="admin-exercise-link" href="' + esc(item.documentUrl || "#") + '" target="_blank" rel="noopener noreferrer">Open learner document ↗</a>' + (item.learnerNote ? '<div class="admin-exercise-note">' + esc(item.learnerNote) + '</div>' : "") + '<div class="admin-exercise-review"><select data-review-status aria-label="Review status"><option value="reviewed"' + (status === "reviewed" ? " selected" : "") + '>Reviewed</option><option value="needs-revision"' + (status === "needs-revision" ? " selected" : "") + '>Needs revision</option></select><input data-review-score type="number" min="0" max="100" step="1" value="' + savedScore + '" placeholder="Score / 100" aria-label="Optional score out of 100"><textarea data-review-feedback maxlength="2000" placeholder="Write specific, constructive feedback for the learner">' + esc(item.reviewFeedback || "") + '</textarea><button class="action" type="button" data-save-exercise-review>Save and share feedback</button></div><div class="admin-exercise-feedback" role="status"></div></article>';
-    }).join("") : '<div class="day3-submission-empty">' + (error ? "Submissions could not load: " + esc(error) : "No Day 3 exercise submissions yet. New learner work will appear here automatically.") + '</div>';
-    panel.innerHTML = '<header class="admin-exercise-head"><div><h2>Day 3 AI exercise submissions</h2><p>Review the learner document, add an optional score and share actionable feedback. Changes sync to the learner profile and notifications.</p></div><span class="status open">LIVE REVIEW</span></header><div class="admin-exercise-filters">' + filters.map(function (filter) { return '<button type="button" data-submission-filter="' + filter[0] + '" class="' + (activeReviewFilter === filter[0] ? "active" : "") + '">' + esc(filter[1]) + '</button>'; }).join("") + '</div><div class="admin-exercise-list">' + list + '</div>';
+      return '<article class="admin-exercise-row" data-submission-id="' + esc(item.id) + '" data-learner-uid="' + esc(item.uid) + '"><div class="admin-exercise-meta"><div><strong>' + esc(item.exerciseTitle || "Module 3 exercise") + '</strong><small>' + esc(item.learnerName || "Learner") + ' · ' + esc(item.email || "") + ' · ' + date + '</small></div><span class="day3-submission-status ' + esc(status) + '">' + adminStatusLabel(status) + '</span></div><a class="admin-exercise-link" href="' + esc(item.documentUrl || "#") + '" target="_blank" rel="noopener noreferrer">Open learner document ↗</a>' + (item.learnerNote ? '<div class="admin-exercise-note">' + esc(item.learnerNote) + '</div>' : "") + '<div class="admin-exercise-review"><select data-review-status aria-label="Review status"><option value="reviewed"' + (status === "reviewed" ? " selected" : "") + '>Reviewed</option><option value="needs-revision"' + (status === "needs-revision" ? " selected" : "") + '>Needs revision</option></select><input data-review-score type="number" min="0" max="100" step="1" value="' + savedScore + '" placeholder="Score / 100" aria-label="Optional score out of 100"><textarea data-review-feedback maxlength="2000" placeholder="Write specific, constructive feedback for the learner">' + esc(item.reviewFeedback || "") + '</textarea><button class="action" type="button" data-save-exercise-review>Save and share feedback</button></div><div class="admin-exercise-feedback" role="status"></div></article>';
+    }).join("") : '<div class="day3-submission-empty">' + (error ? "Submissions could not load: " + esc(error) : "No Module 3 exercise submissions yet. New learner work will appear here automatically.") + '</div>';
+    panel.innerHTML = '<header class="admin-exercise-head"><div><h2>Module 3 AI exercise submissions</h2><p>Review the learner document, add an optional score and share actionable feedback. Changes sync to the learner profile and notifications.</p></div><span class="status open">LIVE REVIEW</span></header><div class="admin-exercise-filters">' + filters.map(function (filter) { return '<button type="button" data-submission-filter="' + filter[0] + '" class="' + (activeReviewFilter === filter[0] ? "active" : "") + '">' + esc(filter[1]) + '</button>'; }).join("") + '</div><div class="admin-exercise-list">' + list + '</div>';
   }
 
   function ensureAdminPanel() {
@@ -236,7 +240,7 @@
           status: status,
           score: score,
           feedback: feedback,
-          exerciseTitle: row.querySelector(".admin-exercise-meta strong")?.textContent || "Day 3 exercise"
+          exerciseTitle: row.querySelector(".admin-exercise-meta strong")?.textContent || "Module 3 exercise"
         });
         if (message) { message.textContent = "Feedback shared with the learner."; message.classList.remove("error"); }
       } catch (error) {
