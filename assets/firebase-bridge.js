@@ -19,7 +19,12 @@
     var ownKey = stateKey + ":" + uid;
     if (owner && owner !== uid && activeRaw) localStorage.setItem(stateKey + ":" + owner, activeRaw);
     var ownRaw = localStorage.getItem(ownKey);
+    var guestState = !owner && activeRaw ? readState(activeRaw) : null;
     var next = owner === uid ? readState(activeRaw) : ownRaw ? readState(ownRaw) : readState(activeRaw);
+    if (!owner && guestState?.name && ownRaw && window.firebaseMergeLearnerProgress) {
+      try { next = window.firebaseMergeLearnerProgress(guestState, readState(ownRaw)); }
+      catch (error) { console.warn("Guest progress could not be merged; retaining the saved Google profile", error); }
+    }
     state = next;
     state.name = state.profileName || state.profile?.fullName || user.displayName || user.email || state.name || "Learner";
     if (!state.start) state.start = Date.now();
@@ -30,6 +35,7 @@
     document.getElementById("login")?.classList.remove("show");
     var emailLine = document.querySelector(".profile > div:nth-child(2) small");
     if (emailLine) emailLine.textContent = user.email || (isAdmin ? "Course administrator" : "Google learner account");
+    window.firebaseSetCloudStatus?.("Signed in · connecting Firebase course sync");
     try { save(); }
     finally { window.firebaseProgressHydrating = priorHydration; }
     window.firebaseSetAdminAccess?.(isAdmin);
