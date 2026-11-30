@@ -127,3 +127,18 @@ test("a stalled Firebase auth startup gives learners actionable feedback", () =>
   assert.match(source, /Google sign-in is taking longer than expected/);
   assert.match(source, /clearTimeout\(authStartupTimer\)/);
 });
+
+test("authentication initializes before the Firestore SDK", () => {
+  const start = source.indexOf("const [{ initializeApp }, authSdk] = await Promise.all([");
+  assert.notEqual(start, -1);
+  const end = source.indexOf("const app = initializeApp(FIREBASE_CONFIG);", start);
+  const authStartup = source.slice(start, end);
+  assert.match(authStartup, /firebase-auth\.js/);
+  assert.doesNotMatch(authStartup, /firebase-firestore\.js/);
+  assert.match(source, /const firestoreReady = import\(/);
+});
+
+test("admin dashboard shows a connecting state while course data loads", () => {
+  assert.match(source, /Connecting to learner data/);
+  assert.match(source, /The live admin dashboard will appear/);
+});
