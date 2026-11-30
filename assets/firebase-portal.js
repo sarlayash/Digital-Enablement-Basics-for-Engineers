@@ -100,7 +100,7 @@ function installPortalControls() {
     status.id = "firebaseLoginStatus";
     status.className = "firebase-login-status";
     status.setAttribute("role", "status");
-    status.textContent = "Google sign-in connects this learner profile to live course reporting.";
+    status.textContent = "Connecting securely to Google sign-in… this should only take a moment.";
     google?.insertAdjacentElement("afterend", status);
   }
 
@@ -1848,6 +1848,7 @@ try {
   window.firebaseServerTimestamp = firestoreSdk.serverTimestamp;
   window.firebaseTimestampFromDate = firestoreSdk.Timestamp.fromDate;
   cloudReady = true;
+  loginMessage("Google sign-in is ready. Continue with your Google account.");
   startPublicLeaderboard();
   const googleButton = document.getElementById("googleSignInButton");
   if (googleButton) googleButton.disabled = false;
@@ -1944,19 +1945,21 @@ try {
       return;
     }
     try {
-      let claims = {};
-      try {
-        const token = await authSdk.getIdTokenResult(user);
-        claims = token?.claims || {};
-      } catch (tokenError) {
-        console.warn("Firebase sign-in succeeded but token claims could not be refreshed", tokenError);
-      }
-      if (auth?.currentUser?.uid && auth.currentUser.uid !== user.uid) return;
-      const isAdmin = isCourseAdmin(claims, user);
+      let isAdmin = isCourseAdmin({}, user);
       setAdminAccess(isAdmin);
       window.firebaseProgressHydrating = true;
       try {
         window.activateFirebaseLearner?.(user, isAdmin);
+        let claims = {};
+        try {
+          const token = await authSdk.getIdTokenResult(user);
+          claims = token?.claims || {};
+        } catch (tokenError) {
+          console.warn("Firebase sign-in succeeded but token claims could not be refreshed", tokenError);
+        }
+        if (auth?.currentUser?.uid !== user.uid || currentUser?.uid !== user.uid) return;
+        isAdmin = isCourseAdmin(claims, user);
+        setAdminAccess(isAdmin);
         await hydrateProgressFromCloud(user);
         try {
           await hydrateProfileFromCloud(user);
