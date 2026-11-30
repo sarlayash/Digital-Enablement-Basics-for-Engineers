@@ -6,6 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const source = fs.readFileSync(path.join(__dirname, "../assets/firebase-portal.js"), "utf8");
+const bridge = fs.readFileSync(path.join(__dirname, "../assets/firebase-bridge.js"), "utf8");
 
 function extractFunction(name) {
   const start = source.indexOf("function " + name + "(");
@@ -95,7 +96,7 @@ test("cold sign-in startup shows progress and preloads auth dependencies", () =>
   assert.match(source, /Google sign-in is ready/);
   assert.match(index, /rel="preconnect" href="https:\/\/identitytoolkit\.googleapis\.com"/);
   assert.match(index, /rel="modulepreload" href="https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-auth\.js"/);
-  assert.match(index, /firebase-portal\.js\?v=auth-split-20261130/);
+  assert.match(index, /firebase-portal\.js\?v=account-link-notifications-20261130/);
 });
 
 test("admin identity and local profile appear before token refresh", () => {
@@ -141,4 +142,31 @@ test("authentication initializes before the Firestore SDK", () => {
 test("admin dashboard shows a connecting state while course data loads", () => {
   assert.match(source, /Connecting to learner data/);
   assert.match(source, /The live admin dashboard will appear/);
+});
+
+
+test("saved guest profiles can link Google and merge progress into an existing account", () => {
+  assert.match(source, /firebaseConnectGoogle/);
+  assert.match(source, /window\.firebaseOpenGoogleSignIn/);
+  assert.match(source, /saved progress here will be preserved and merged/);
+  assert.match(source, /window\.firebaseMergeLearnerProgress = mergeLearnerProgress/);
+  assert.match(bridge, /guestState = !owner && activeRaw/);
+  const start = bridge.indexOf("window.activateFirebaseLearner = function");
+  const merge = bridge.indexOf("window.firebaseMergeLearnerProgress(guestState, readState(ownRaw))", start);
+  const save = bridge.indexOf("localStorage.setItem(ownKey", start);
+  assert.ok(merge > start && merge < save, "guest and account progress must merge before the profile is saved");
+});
+
+test("daily and score notifications persist in cloud-synced learner progress", () => {
+  assert.match(source, /function generatedNoticeId/);
+  assert.match(source, /state\.notificationHistory = generatedNotifications\.slice\(\)/);
+  assert.match(source, /queueProgress\(state\)/);
+  assert.match(source, /Sign in with Google to sync notifications across devices/);
+  assert.match(source, /function loadGeneratedNotifications\(user\)[\s\S]*?state\.notificationHistory/);
+});
+
+test("badge and certificate reminders use their own module indexes", () => {
+  assert.match(source, /day: badgeModule, referenceTitle: DAILY_REFERENCE_LINKS\[badgeModule\]/);
+  assert.match(source, /day: certificateModule, referenceTitle: DAILY_REFERENCE_LINKS\[certificateModule\]/);
+  assert.doesNotMatch(source, /day: badgeDay|day: certificateDay/);
 });
