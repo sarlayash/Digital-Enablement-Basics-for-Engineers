@@ -30,7 +30,7 @@ jobs:
           node --check assets/firebase-portal.js
           node --check assets/day3-ai-submissions.js
       - name: Run assessment regression tests
-        run: node --test tests/assessment.test.js
+        run: node --test tests/*.test.js
   deploy:
     name: Deploy GitHub Pages
     needs: verify
