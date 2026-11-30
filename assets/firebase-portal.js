@@ -11,6 +11,7 @@ const FIREBASE_CONFIG = {
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.4.0";
 let auth;
 let db;
+let googleSignInInFlight = false;
 let currentUser = null;
 let adminUnsubscribes = [];
 let adminDetailUnsubscribes = [];
@@ -249,21 +250,36 @@ function loginMessage(message, isError = false) {
   const status = document.getElementById("firebaseLoginStatus");
   const error = document.getElementById("loginError");
   if (status) status.textContent = message;
-  if (error && isError) {
-    error.textContent = message;
-    error.style.display = "block";
+  if (error) {
+    error.textContent = isError ? message : "";
+    error.style.display = isError ? "block" : "none";
   }
 }
 
 function readableError(error) {
-  const code = error?.code || "";
-  if (code.includes("operation-not-allowed")) return "Google sign-in is not enabled yet in Firebase Authentication.";
-  if (code.includes("unauthorized-domain")) return "Add sarlayash.github.io to Firebase Authentication’s authorized domains.";
-  if (code.includes("popup-blocked")) return "Allow the Google sign-in pop-up, then try again.";
-  if (code.includes("permission-denied")) return "Firebase denied a Firestore read or write. Check that the latest rules are published and refresh; local progress remains saved on this device.";
-  if (code.includes("failed-precondition")) return "Firestore needs setup or an index. Confirm the database is initialized and review Firebase Console for the required index.";
-  if (code.includes("unavailable") || code.includes("deadline-exceeded")) return "Firebase is temporarily unreachable. Progress is saved on this device and will retry when the connection returns.";
+  const code = String(error?.code || "");
+  const host = globalThis.location?.hostname || "this site";
+  if (code.includes("operation-not-allowed")) return "Google sign-in is disabled in Firebase Authentication. Enable the Google provider in Firebase Console.";
+  if (code.includes("unauthorized-domain")) return "Sign-in is blocked for " + host + ". Add this domain under Firebase Authentication > Settings > Authorized domains.";
+  if (code.includes("popup-blocked")) return "Your browser blocked the Google sign-in window. Allow pop-ups for " + host + " and try again.";
+  if (code.includes("popup-closed-by-user")) return "The Google sign-in window closed before sign-in finished. Choose your account and keep the window open until you return to the portal.";
+  if (code.includes("cancelled-popup-request")) return "A Google sign-in window is already open. Finish that sign-in before starting another.";
+  if (code.includes("web-storage-unsupported") || code.includes("operation-not-supported-in-this-environment")) return "This browser is blocking the storage needed for sign-in. Enable cookies and site storage for " + host + ", then reload.";
+  if (code.includes("network-request-failed") || error?.name === "TypeError") return "Firebase sign-in could not reach Google or Firebase. Check your connection, VPN, and content blockers, then retry.";
+  if (code.includes("invalid-api-key") || code.includes("app-not-authorized")) return "This web app is not authorized for the Firebase project. Check its Firebase web-app configuration.";
+  if (code.includes("account-exists-with-different-credential")) return "This email already has another sign-in method. Contact the course administrator to connect the correct account.";
+  if (code.includes("too-many-requests")) return "Google sign-in was temporarily rate-limited. Wait a few minutes, then retry.";
+  if (code.includes("user-disabled")) return "This account is disabled in Firebase Authentication. Contact the course administrator.";
+  if (code.includes("permission-denied")) return "Google sign-in succeeded, but Firebase denied a course-data read or write. Check the published Firestore rules; local progress remains saved on this device.";
+  if (code.includes("failed-precondition")) return "Sign-in succeeded, but Firestore needs setup or an index. Check Firebase Console; local progress remains saved on this device.";
+  if (code.includes("unavailable") || code.includes("deadline-exceeded")) return "Firebase is temporarily unreachable. Sign-in or cloud sync will retry when the connection returns.";
   return error?.message || "Firebase could not complete that request. Please try again.";
+}
+
+function isCourseAdmin(claims, user) {
+  const email = String(claims?.email || user?.email || "").trim().toLowerCase();
+  const emailVerified = claims?.email_verified === true || user?.emailVerified === true;
+  return claims?.admin === true || (emailVerified && email === "kapilnarula27july@gmail.com");
 }
 
 function activeLearnerState() {
@@ -1837,21 +1853,28 @@ try {
   if (googleButton) googleButton.disabled = false;
 
   window.firebaseSignInGoogle = async () => {
+    const button = document.getElementById("googleSignInButton");
+    if (googleSignInInFlight) {
+      loginMessage("Google sign-in is already in progress. Finish the open Google window first.");
+      return;
+    }
+    if (!auth || !cloudReady) {
+      loginMessage("The sign-in service is still connecting. Wait a moment and try again.", true);
+      return;
+    }
     const provider = new authSdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    const button = document.getElementById("googleSignInButton");
+    googleSignInInFlight = true;
     if (button) button.disabled = true;
     loginMessage("Opening Google sign-in…");
     try {
       await authSdk.signInWithPopup(auth, provider);
     } catch (error) {
-      if (error?.code === "auth/popup-blocked") {
-        try { await authSdk.signInWithRedirect(auth, provider); return; }
-        catch (redirectError) { loginMessage(readableError(redirectError), true); return; }
-      }
+      console.warn("Google sign-in failed", error);
       loginMessage(readableError(error), true);
     } finally {
-      if (button) button.disabled = false;
+      googleSignInInFlight = false;
+      if (button) button.disabled = !cloudReady;
     }
   };
   window.firebaseSignOut = () => authSdk.signOut(auth).catch(error => loginMessage(readableError(error), true));
@@ -1921,14 +1944,26 @@ try {
       return;
     }
     try {
-      const token = await authSdk.getIdTokenResult(user);
-      const isAdmin = token.claims.admin === true || (token.claims.email_verified === true && String(token.claims.email || user.email || "").toLowerCase() === "kapilnarula27july@gmail.com");
+      let claims = {};
+      try {
+        const token = await authSdk.getIdTokenResult(user);
+        claims = token?.claims || {};
+      } catch (tokenError) {
+        console.warn("Firebase sign-in succeeded but token claims could not be refreshed", tokenError);
+      }
+      if (auth?.currentUser?.uid && auth.currentUser.uid !== user.uid) return;
+      const isAdmin = isCourseAdmin(claims, user);
       setAdminAccess(isAdmin);
       window.firebaseProgressHydrating = true;
       try {
         window.activateFirebaseLearner?.(user, isAdmin);
         await hydrateProgressFromCloud(user);
-        await hydrateProfileFromCloud(user);
+        try {
+          await hydrateProfileFromCloud(user);
+        } catch (profileError) {
+          console.warn("Firebase sign-in succeeded but profile details could not be loaded", profileError);
+          window.firebaseSetCloudStatus("Signed in. Profile details could not sync yet: " + readableError(profileError), true);
+        }
       } finally {
         window.firebaseProgressHydrating = false;
       }
@@ -1946,7 +1981,12 @@ try {
       loginMessage(isAdmin ? `Signed in as course admin · ${user.email}` : `Signed in as ${user.email}. Progress sync is active.`);
     } catch (error) {
       console.error("Firebase profile initialization failed", error);
-      loginMessage(readableError(error), true);
+      if (auth?.currentUser?.uid === user.uid) {
+        window.firebaseSetCloudStatus("Google sign-in succeeded, but course data could not finish loading: " + readableError(error), true);
+        loginMessage("Signed in. Some course data is still loading; your local progress is retained.");
+      } else {
+        loginMessage(readableError(error), true);
+      }
     }
   });
 } catch (error) {
