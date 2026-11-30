@@ -95,7 +95,7 @@ test("cold sign-in startup shows progress and preloads auth dependencies", () =>
   assert.match(source, /Google sign-in is ready/);
   assert.match(index, /rel="preconnect" href="https:\/\/identitytoolkit\.googleapis\.com"/);
   assert.match(index, /rel="modulepreload" href="https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-auth\.js"/);
-  assert.match(index, /firebase-portal\.js\?v=google-login-fast-20261201/);
+  assert.match(index, /firebase-portal\.js\?v=auth-split-20261130/);
 });
 
 test("admin identity and local profile appear before token refresh", () => {
